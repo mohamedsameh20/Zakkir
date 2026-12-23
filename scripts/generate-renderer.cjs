@@ -62,7 +62,10 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta 
 // azkar text and sounds are the same for all, so they are stored once and put in
 // by App.tsx when a look is opened.
 const AR = "U+0600-08FF,U+FB50-FEFF", LAT = "U+0000-05FF,U+2000-2FFF";
+// The reading fonts offered in settings. Stored once with the shared data, for every look.
+const READ = [["Noto Naskh", "noto-naskh.arabic.woff2", "400 700", AR], ["Amiri", "amiri.ttf"], ["Scheherazade New", "scheherazade-new.ttf"], ["Noto Sans Arabic", "noto-sans-arabic.arabic.woff2", "300 800", AR], ["Cairo", "cairo.ttf", "200 900"], ["Tajawal", "tajawal.ttf"], ["Mada", "mada.ttf", "200 900"], ["Readex Pro", "readex.arabic.woff2", "160 700", "U+0600-08FF"]];
 const LOOK_FONTS = {
+  ink: [["Readex Pro", "readex.latin.woff2", "160 700", LAT], ["Readex Pro", "readex.arabic.woff2", "160 700", "U+0600-08FF"]],
   daylight: [["Mona Sans", "mona-sans.latin.woff2", "200 900", LAT, "75% 125%"], ["Noto Sans Arabic", "noto-sans-arabic.arabic.woff2", "300 800", AR], ["Scheherazade New", "scheherazade-new.ttf"]],
   flood: [["Rubik", "rubik.latin.woff2", "300 900", LAT], ["Rubik", "rubik.arabic.woff2", "300 900", AR]],
   line: [["Overpass", "overpass.latin.woff2", "300 900", LAT], ["Noto Sans Arabic", "noto-sans-arabic.arabic.woff2", "300 800", AR]],
@@ -75,10 +78,11 @@ const face = ([family, file, weight, range, stretch]) => {
 const lookHtml = {};
 for (const [look, faces] of Object.entries(LOOK_FONTS)) {
   const body = /<body>([\s\S]*?)<script/.exec(read(`${look}.html`))[1];
-  const scripts = [bridge, "/*SHARED*/", read("strings.js"), timesJs, read("core.js"), look === "daylight" ? read("sky.js") : "", read(`${look}.js`)].filter(Boolean);
+  const scripts = [bridge, "/*SHARED*/", read("strings.js"), timesJs, read("text.js"), read("core.js"), look === "daylight" ? read("sky.js") : "", read(`${look}.js`)].filter(Boolean);
   lookHtml[look] = `<!doctype html><html lang="en" class="phone"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><style>${faces.map(face).join("")}${read("base.css")}${read(`${look}.css`)}</style></head><body>${body}${scripts.map((s) => `<script>${safe(s)}</script>`).join("")}</body></html>`;
 }
-const shared = safe(data.replace("document.documentElement.classList.add('zakkir-mobile');", ""));
+const shared = safe(`${data.replace("document.documentElement.classList.add('zakkir-mobile');", "")}
+{ const s = document.createElement("style"); s.textContent = ${JSON.stringify(READ.map(face).join(""))}; document.head.append(s); }`);
 fs.writeFileSync(path.join(root, "renderer.generated.ts"), `export const rendererHtml = ${JSON.stringify(html)};\n`);
 fs.writeFileSync(path.join(root, "looks.generated.ts"), `/** The other looks. sharedData replaces the SHARED marker when one is opened. */
 export const lookHtml: Record<string, string> = ${JSON.stringify(lookHtml)};

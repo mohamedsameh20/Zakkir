@@ -2038,13 +2038,13 @@ function settingsBodyHTML(id) {
   }
   return "";
 }
-const LOOKS = [["daylight", "Daylight", "ضوء النهار"], ["flood", "Flood", "الفيض"], ["line", "Line", "الخط"], ["grove", "Grove", "البستان"], ["classic", "Classic", "الكلاسيكي"]];
+const LOOKS = [["ink", "Ink", "الحبر"], ["daylight", "Daylight", "ضوء النهار"], ["flood", "Flood", "الفيض"], ["line", "Line", "الخط"], ["grove", "Grove", "البستان"], ["classic", "Classic", "الكلاسيكي"]];
 function lookCardHTML() {
   return `<div class="settings-card"><div class="settings-card-title">${isArabic() ? "المظهر العام" : "Look"}</div><div class="look-grid">${LOOKS.map(([id, en, ar]) => `<button type="button" class="look-card" data-look="${id}" aria-pressed="${id === "classic"}"><i></i><span>${isArabic() ? ar : en}</span></button>`).join("")}</div><p class="look-note">${isArabic() ? "تقدمك وإعداداتك تبقى كما هي، ويمكنك العودة إلى الكلاسيكي في أي وقت." : "Your settings and progress stay the same. Come back to Classic any time from Settings, under Look."}</p></div>`;
 }
 function inviteHTML() {
   if (!state.lookInvite || state.look) return "";
-  return `<div class="look-invite"><span>${isArabic() ? "أربعة مظاهر جديدة" : "4 new looks"}</span><button type="button" data-look-see>${isArabic() ? "عرض" : "See them"}</button><button type="button" data-look-dismiss aria-label="${isArabic() ? "إخفاء" : "Dismiss"}">×</button></div>`;
+  return `<div class="look-invite"><span>${isArabic() ? "خمسة مظاهر جديدة" : "5 new looks"}</span><button type="button" data-look-see>${isArabic() ? "عرض" : "See them"}</button><button type="button" data-look-dismiss aria-label="${isArabic() ? "إخفاء" : "Dismiss"}">×</button></div>`;
 }
 
 function buildSettingsSection(id) {

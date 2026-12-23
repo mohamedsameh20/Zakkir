@@ -1,4 +1,4 @@
-#pop{--bg:#fff;--ink:#101318;--soft:#5b6470;--rule:#e4e7ec;--wash:#f3f5f8;--red:#e2231a;--blue:#0079c1;--green:#00843d;--yel:#ffd200;font:500 15px/1.35 Overpass,"Noto Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+#pop{--own:"Noto Sans Arabic",sans-serif;--ownw:600;--bg:#fff;--ink:#101318;--soft:#5b6470;--rule:#e4e7ec;--wash:#f3f5f8;--red:#e2231a;--blue:#0079c1;--green:#00843d;--yel:#ffd200;font:500 15px/1.35 Overpass,"Noto Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 .dark #pop{--bg:#14171d;--ink:#f2f4f7;--soft:#a3adba;--rule:#2a303a;--wash:#1e232c;--red:#ff5247;--blue:#3fa9ec;--green:#35b56e}
 [lang=ar]{font-family:"Noto Sans Arabic",sans-serif}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}

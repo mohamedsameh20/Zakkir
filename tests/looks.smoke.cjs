@@ -53,7 +53,7 @@ test("every look boots, counts, saves, schedules two months of alerts and handle
   fs.writeFileSync(path.join(dir, "index.html"), `<!doctype html><meta charset="utf-8">${frames.join("")}${TAIL}`);
   const dom = execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--force-prefers-reduced-motion", "--allow-file-access-from-files", `--user-data-dir=${path.join(dir, "profile")}`, "--window-size=1600,900", "--virtual-time-budget=2500", "--dump-dom", `file://${path.join(dir, "index.html")}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
   const result = JSON.parse(/<pre id="result">([\s\S]*?)<\/pre>/.exec(dom)[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
-  assert.deepEqual(Object.keys(result), ["daylight", "flood", "line", "grove"]);
+  assert.deepEqual(Object.keys(result), ["ink", "daylight", "flood", "line", "grove"]);
   for (const [look, r] of Object.entries(result)) {
     assert.deepEqual(r.errors, [], look);
     assert.equal(r.counted, 1, `${look}: one tap is one count, saved where Classic reads it`);
@@ -61,5 +61,5 @@ test("every look boots, counts, saves, schedules two months of alerts and handle
     assert.equal(r.days, 61, look); assert.match(r.fajr, /^\d\d:\d\d$/, look);
     assert.ok(r.haptic && r.tint, look);
   }
-  assert.equal(result.flood.dir, "rtl"); assert.equal(result.daylight.dir, "");
+  assert.equal(result.daylight.dir, "rtl"); assert.equal(result.flood.dir, ""); // every second look runs in Arabic
 });

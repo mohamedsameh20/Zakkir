@@ -1930,12 +1930,13 @@ html[dir="rtl"].zakkir-mobile .mobile-nav-liquid {
 .sched-option { margin-top: 12px; }
 
 /* ---------- look picker and the one-time invitation ---------- */
-.look-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
 .look-card { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
 .look-card i { display: block; height: 58px; margin-bottom: 6px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16); transition: transform var(--dur-1) var(--ease); }
 .look-card:hover i { transform: translateY(-2px); }
 .look-card[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .look-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+.look-card[data-look="ink"] i { background: radial-gradient(circle at 66% 34%, #f2412b 0 6px, transparent 6.5px), linear-gradient(0deg, transparent 0 9px, #ffd02e 9px 12px, transparent 0) 0 100% / 74% 34px no-repeat, linear-gradient(#1a1a55, #1a1a55) 0 100% / 100% 26px no-repeat, #ffd02e; }
 .look-card[data-look="daylight"] i { background: radial-gradient(circle at 68% 34%, #fff6dd 0 6px, transparent 7px), linear-gradient(#1c66b6, #4087cb 45%, #b6d9ee 62%, #2f6599 63%, #123b70); }
 .look-card[data-look="flood"] i { background: linear-gradient(#ffc9d8 0 24%, #ffe07a 0 40%, #ff935c 0 76%, #e3a6ef 0 86%, #9aa4f5 0); }
 .look-card[data-look="line"] i { background: radial-gradient(circle at 32% 48%, #fff 0 4px, #101318 4.5px 7px, transparent 7.5px), radial-gradient(circle at 32% 82%, #fff 0 4px, #101318 4.5px 7px, transparent 7.5px), linear-gradient(90deg, transparent 29%, #e2231a 0 35%, transparent 0) 0 100% / 100% 74% no-repeat, linear-gradient(#101318 0 26%, #fff 0); }

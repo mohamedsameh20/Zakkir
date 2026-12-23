@@ -1,4 +1,4 @@
-#pop{--sheet:#fbfdff;--ink:#0e2744;--soft:#4c6580;--line:#dbe6f0;--btn:#0f4f97;--btnink:#fff;color:#fff;font:500 14px/1.4 "Mona Sans","Noto Sans Arabic",system-ui,sans-serif;background:#1763b8}
+#pop{--own:"Scheherazade New",serif;--ownw:400;--sheet:#fbfdff;--ink:#0e2744;--soft:#4c6580;--line:#dbe6f0;--btn:#0f4f97;--btnink:#fff;color:#fff;font:500 14px/1.4 "Mona Sans","Noto Sans Arabic",system-ui,sans-serif;background:#1763b8}
 #pop.night{--sheet:#141c45;--ink:#eef2ff;--soft:#aab6e2;--line:#2b3670;--btn:#c9d6ff;--btnink:#101844}
 #sky{position:absolute;inset:0;width:100%;height:100%}
 .top{position:absolute;top:14px;inset-inline:20px 12px;display:flex;align-items:center;gap:2px}
