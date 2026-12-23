@@ -60,7 +60,7 @@ async function doSearch() {
     if (j[0]) {
       setPick(parseFloat(j[0].lat), parseFloat(j[0].lon), true);
     } else {
-      info.textContent = "No matches — try a different search.";
+      info.textContent = "No matches. Try a different search.";
     }
   } catch {
     info.textContent = "Search failed. Check your connection.";
@@ -99,5 +99,5 @@ useBtn.addEventListener("click", async () => {
 
 // Initial label
 info.textContent = hasStart
-  ? `Selected: ${initLat.toFixed(4)}, ${initLng.toFixed(4)} — drag the pin or click anywhere.`
+  ? `Selected: ${initLat.toFixed(4)}, ${initLng.toFixed(4)}. Drag the pin or click anywhere.`
   : `Click anywhere on the map to pick your location.`;

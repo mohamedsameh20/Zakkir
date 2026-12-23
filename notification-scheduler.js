@@ -76,5 +76,22 @@
       .filter((event) => event.at <= now && now - event.at <= windows[event.type])
       .sort((a, b) => a.at - b.at);
   }
-  return { PRAYER_ORDER, normalizeSettings, migrateSettings, parseHHMM, localDateKey, buildEvents, dueEvents };
+  // Morning azkar nudge 40 min after Fajr, evening 30 min after Asr. Each stays
+  // due for 3 hours so a late browser start still catches it, and is skipped
+  // once that set is marked done for the day.
+  const AZKAR_SLOTS = [
+    { slot: "morning", prayer: "Fajr", offset: 40 },
+    { slot: "evening", prayer: "Asr", offset: 30 },
+  ];
+  function dueAzkarReminders(times, doneToday = [], categories = {}, now = new Date()) {
+    const windowMs = 3 * 60 * 60 * 1000;
+    return AZKAR_SLOTS.flatMap(({ slot, prayer, offset }) => {
+      const minutes = parseHHMM(times?.[prayer]);
+      if (minutes == null || doneToday.includes(categories[slot])) return [];
+      const at = targetDate(now, minutes + offset);
+      if (at > now || now - at > windowMs) return [];
+      return [{ type: "azkar", slot, at, key: `${localDateKey(now)}|azkar|${slot}` }];
+    });
+  }
+  return { PRAYER_ORDER, normalizeSettings, migrateSettings, parseHHMM, localDateKey, buildEvents, dueEvents, dueAzkarReminders };
 });

@@ -13,7 +13,6 @@ const DEFAULTS = {
   popupH: 580,
   theme: "frutiger",
   palette: "default",
-  neobrutalContrast: "quiet",
   city: "Cairo",
   country: "Egypt",
   method: 5,
@@ -42,6 +41,8 @@ const DEFAULTS = {
   iqamaMinutes: 10,
   iqamaMinutesByPrayer: {},
   badgeEnabled: false,
+  // Nudge for morning/evening azkar (skipped once that set is finished)
+  azkarReminderEnabled: false,
   // Azkar
   category: "أذكار الصباح",
   autoTime: true,
@@ -56,6 +57,16 @@ const DEFAULTS = {
   // Highlight Mondays & Thursdays (Sunnah fasting days)
   sunnahFastHighlight: true,
   prayerCollapsed: false,
+  // Pick the light or dark sibling of the chosen theme from the OS setting
+  followSystemTheme: false,
+  // { "YYYY-MM-DD": [category, ...] } for completed azkar sets, pruned to 60 days
+  azkarDone: {},
+  tapHintSeen: false,
+  // This popup is the "Classic" look; the others live in looks/
+  look: "classic",
+  lookInvite: false,
+  asrFactor: 1,
+  hijriAdjust: 0,
 };
 
 // Transient (not persisted)
@@ -83,210 +94,90 @@ const FONT_MAP = {
   "El Messiri": '"El Messiri", sans-serif',
 };
 
-// Minimal themes — no gradients, clean surfaces
+// Eight curated themes: four light, four dark.
 const THEMES = [
-  // Design eras
-  ["metro",      "Metro Flat"],
-  ["material",   "Material Elevation"],
-  ["neumorphic", "Neumorphic Contrast"],
-  // Glass and depth
-  ["aqua",       "Aqua"],
-  ["liquidglass","Liquid Glass"],
-  ["frutiger",   "Frutiger Aero"],
-  // Bold and anti-design
-  ["neobrutal",  "Neobrutalist"],
-  // Monochrome and ethereal glass
-  ["monochrome",        "Monochrome Glass"],
-  ["monochrome-dark",   "Monochrome Dark Glass"],
-  ["nebula",             "Nebula Glass Glow"],
-  ["aurora",             "Northern Aurora Glass"],
-  ["sahara-glass",       "Oasis Sahara Glass"],
-  ["nebula-dark",        "Nebula Cosmic Dark"],
-  ["aurora-dark",        "Aurora Midnight Dark"],
-  ["sahara-glass-dark",  "Sahara Nocturnal Glass"],
-  // macOS-inspired glass systems
-  ["macos-ventura",      "macOS Ventura Glass"],
-  ["macos-sequoia",      "macOS Sequoia Mist"],
-  ["macos-sonoma",       "macOS Sonoma Sunset"],
-  ["crystal",            "Crystal Diamond Glass"],
-  ["mist",               "Neutral Mist Glass"],
-  ["midnight",           "Midnight Indigo Glass"],
-  ["jade",               "Translucent Jade Glass"],
-  ["slatestudio",        "Slate Pro Studio Glass"],
-  ["macos-ventura-dark", "macOS Ventura Dark"],
-  ["macos-sequoia-dark", "macOS Sequoia Dark"],
-  ["macos-sonoma-dark",  "macOS Sonoma Dark"],
-  ["crystal-dark",       "Crystal Diamond Dark"],
-  ["mist-dark",          "Neutral Mist Dark"],
-  ["midnight-dark",      "Midnight Indigo Dark"],
-  ["jade-dark",          "Translucent Jade Dark"],
-  ["slatestudio-dark",   "Slate Pro Studio Dark"],
-  // Fresh picks
-  ["onyx",             "Onyx"],
-  ["frutiger-sunset", "Frutiger Sunset"],
-  ["prism",            "Prism"],
-  ["opal",             "Opal"],
-  ["fajr",             "Fajr"],
-  // Dark counterparts
-  ["metro-dark",       "Metro Flat Dark"],
-  ["material-dark",    "Material Dark"],
-  ["neumorphic-dark",  "Neumorphic Dark"],
-  ["aqua-dark",        "Aqua Night"],
-  ["liquidglass-dark", "Liquid Glass Dark"],
-  ["frutiger-dark",    "Frutiger Twilight"],
-  ["editorial-dark",   "Editorial Night"],
-  // Structural systems
-  ["editorial", "Editorial Ink"],
-  ["control",   "Control Room"],
-  // Additional design systems
-  ["swiss",       "Swiss"],
-  ["scandi",      "Scandinavian"],
-  ["porcelain",   "Porcelain"],
-  ["terracotta",  "Terracotta"],
-  ["dusk",        "Dusk"],
-  ["swiss-dark",      "Swiss Dark"],
-  ["scandi-dark",     "Scandinavian Dark"],
-  ["porcelain-dark",  "Porcelain Dark"],
-  ["terracotta-dark", "Terracotta Dark"],
-  ["dusk-dark",       "Dusk Dark"],
-  // Special
-  ["glass",     "Aurora Glass"],
-  ["noor",      "Noor"],
-  ["celestial", "Celestial"],
-  ["sahara",    "Sahara"],
-  ["andalus",   "Andalus Garden"],
-  ["motherpearl","Mother of Pearl"],
-  ["minaret",   "Minaret Blue"],
-  ["olive",     "Olive Grove"],
-  ["ramadan",   "Ramadan Lantern"],
-  ["zen",       "Quiet Stone"],
-  ["nightdune", "Night Dunes"],
-  ["wadi",      "Wadi Water"],
-  ["patina",    "Copper Patina"],
-  ["calligraphy","Calligraphy Studio"],
-  // Light
-  ["light",     "Light"],
-  ["paper",     "Paper"],
-  ["linen",     "Linen"],
-  ["fog",       "Fog"],
-  ["sky-l",     "Sky Light"],
-  ["mint-l",    "Mint Cream"],
-  ["sage-l",    "Sage"],
-  ["sepia",     "Sepia"],
-  ["solar-l",   "Solarized Light"],
-  ["gruv-l",    "Gruvbox Light"],
-  ["rosepine-d","Rosé Pine Dawn"],
-  ["latte",     "Catppuccin Latte"],
-  ["rose-l",    "Rose Quartz"],
-  ["lavender-l","Lavender"],
-  ["peach-l",   "Peach"],
-  ["lemon-l",   "Lemon"],
-  // Dark
-  ["dark",      "Dark"],
-  ["slate",     "Slate"],
-  ["coffee",    "Coffee"],
-  ["nord",      "Nord"],
-  ["dracula",   "Dracula"],
-  ["gruv-d",    "Gruvbox Dark"],
-  ["solar-d",   "Solarized Dark"],
-  ["rosepine",  "Rosé Pine"],
-  ["mocha",     "Catppuccin Mocha"],
-  ["tokyo",     "Tokyo Night"],
-  ["forest",    "Forest"],
-  ["ocean",     "Ocean"],
-  ["mono",      "Mono"],
-  ["terminal",  "Terminal"],
-  ["obsidian",  "Obsidian"],
-  ["carbon",    "Carbon"],
-  ["cyberpunk", "Cyberpunk"],
-  ["matrix",    "Matrix"],
-  ["wine",      "Wine"],
+  ["frutiger",      "Frutiger Aero"],
+  ["light",         "Light"],
+  ["paper",         "Paper"],
+  ["liquidglass",   "Liquid Glass"],
+  ["dark",          "Dark"],
+  ["midnight-dark", "Midnight Indigo"],
+  ["nord",          "Nord"],
+  ["mocha",         "Catppuccin Mocha"],
 ];
 
 const THEME_BASES = {
-  "metro-dark": "metro",
-  "material-dark": "material",
-  "neumorphic-dark": "neumorphic",
-  "aqua-dark": "aqua",
-  "liquidglass-dark": "liquidglass",
-  "frutiger-dark": "frutiger",
-  "frutiger-sunset": "frutiger",
-  "editorial-dark": "editorial",
-  "monochrome-dark": "monochrome",
-  "nebula-dark": "nebula",
-  "aurora-dark": "aurora",
-  "sahara-glass-dark": "sahara-glass",
-  "macos-ventura-dark": "macos-ventura",
-  "macos-sequoia-dark": "macos-sequoia",
-  "macos-sonoma-dark": "macos-sonoma",
-  "crystal-dark": "crystal",
-  "mist-dark": "mist",
   "midnight-dark": "midnight",
-  "jade-dark": "jade",
-  "slatestudio-dark": "slatestudio",
-  "swiss-dark": "swiss",
-  "scandi-dark": "scandi",
-  "porcelain-dark": "porcelain",
-  "terracotta-dark": "terracotta",
-  "dusk-dark": "dusk",
 };
 
-// Extensive palette — single accent color, mix of vivid and soft/light tones
+// Older versions shipped ~120 themes; move anyone on a retired one to its
+// closest surviving sibling instead of dropping them on the default.
+const RETIRED_THEMES = {
+  "frutiger-dark": "frutiger", "frutiger-sunset": "frutiger", aqua: "frutiger",
+  "mint-l": "frutiger", "sage-l": "frutiger", "sky-l": "frutiger", minaret: "frutiger", olive: "frutiger",
+  metro: "light", material: "light", neumorphic: "light", swiss: "light", porcelain: "light",
+  fog: "light", "lavender-l": "light", "rose-l": "light", latte: "light", mono: "light", monochrome: "light",
+  linen: "paper", sepia: "paper", "solar-l": "paper", "gruv-l": "paper", "rosepine-d": "paper",
+  "peach-l": "paper", "lemon-l": "paper", editorial: "paper", noor: "paper", sahara: "paper",
+  terracotta: "paper", scandi: "paper", calligraphy: "paper", zen: "paper", neobrutal: "paper", webbrutal: "paper", softclay: "paper",
+  "macos-ventura": "liquidglass", "macos-sequoia": "liquidglass", "macos-sonoma": "liquidglass",
+  crystal: "liquidglass", mist: "liquidglass", midnight: "liquidglass", jade: "liquidglass", slatestudio: "liquidglass",
+  nebula: "liquidglass", aurora: "liquidglass", "sahara-glass": "liquidglass", prism: "liquidglass",
+  opal: "liquidglass", fajr: "liquidglass", motherpearl: "liquidglass", dusk: "liquidglass",
+  "macos-ventura-dark": "midnight-dark", "macos-sequoia-dark": "midnight-dark", "macos-sonoma-dark": "midnight-dark",
+  "crystal-dark": "midnight-dark", "mist-dark": "midnight-dark", "jade-dark": "midnight-dark",
+  "slatestudio-dark": "midnight-dark", "monochrome-dark": "midnight-dark", "nebula-dark": "midnight-dark",
+  "aurora-dark": "midnight-dark", "sahara-glass-dark": "midnight-dark", "liquidglass-dark": "midnight-dark",
+  "aqua-dark": "midnight-dark", glass: "midnight-dark", blueprint: "midnight-dark", tokyo: "midnight-dark", celestial: "midnight-dark",
+  slate: "nord", ocean: "nord", "solar-d": "nord", forest: "nord", wadi: "nord", andalus: "nord", patina: "nord",
+  dracula: "mocha", rosepine: "mocha", cyberpunk: "mocha", wine: "mocha", ramadan: "mocha", nightdune: "mocha", "dusk-dark": "mocha",
+};
+
+// Light and dark siblings used by "Match system light/dark".
+const THEME_PAIRS = [
+  ["frutiger", "midnight-dark"],
+  ["light", "dark"],
+  ["paper", "mocha"],
+  ["liquidglass", "nord"],
+];
+const systemDark = globalThis.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+
+function effectiveTheme() {
+  if (!state.followSystemTheme || !systemDark) return state.theme;
+  const pair = THEME_PAIRS.find((p) => p.includes(state.theme));
+  if (!pair) return state.theme;
+  return systemDark.matches ? pair[1] : pair[0];
+}
+
+function resolveTheme(id) {
+  if (THEMES.some(([t]) => t === id)) return id;
+  if (RETIRED_THEMES[id]) return RETIRED_THEMES[id];
+  return /-dark$|-d$/.test(id || "") ? "dark" : DEFAULTS.theme;
+}
+
+// Accent colors layered on top of any theme.
 const PALETTES = {
-  default:   { name: "Theme default" },
-  // Light / pastel
-  powderblue:{ name: "Powder Blue",  a: "#bfdbfe" },
-  babyblue:  { name: "Baby Blue",    a: "#cfe6ff" },
-  skylight:  { name: "Sky Light",    a: "#bae6fd" },
-  aqualight: { name: "Aqua Light",   a: "#99f6e4" },
-  seafoam:   { name: "Seafoam",      a: "#a7f3d0" },
-  mintice:   { name: "Mint Ice",     a: "#bbf7d0" },
-  pistachio: { name: "Pistachio",    a: "#d9f99d" },
-  butter:    { name: "Butter",       a: "#fde68a" },
-  cream:     { name: "Cream",        a: "#fef3c7" },
-  apricot:   { name: "Apricot",      a: "#fdba74" },
-  peach:     { name: "Peach",        a: "#fed7aa" },
-  blush:     { name: "Blush",        a: "#fbcfe8" },
-  lilac:     { name: "Lilac",        a: "#e9d5ff" },
-  lavender:  { name: "Lavender",     a: "#ddd6fe" },
-  pearl:     { name: "Pearl",        a: "#f5f5f4" },
-  cloud:     { name: "Cloud",        a: "#e2e8f0" },
-  // Blues
-  sky:       { name: "Sky",       a: "#7dd3fc" },
-  azure:     { name: "Azure",     a: "#60a5fa" },
-  blue:      { name: "Blue",      a: "#3b82f6" },
-  sapphire:  { name: "Sapphire",  a: "#2563eb" },
-  indigo:    { name: "Indigo",    a: "#818cf8" },
-  // Cyan / teal
-  cyan:      { name: "Cyan",      a: "#22d3ee" },
-  teal:      { name: "Teal",      a: "#2dd4bf" },
-  ocean:     { name: "Ocean",     a: "#0891b2" },
-  // Greens
-  mint:      { name: "Mint",      a: "#6ee7b7" },
-  emerald:   { name: "Emerald",   a: "#34d399" },
-  forest:    { name: "Forest",    a: "#22c55e" },
-  lime:      { name: "Lime",      a: "#a3e635" },
-  jade:      { name: "Jade",      a: "#10b981" },
-  // Purples
-  violet:    { name: "Violet",    a: "#a78bfa" },
-  purple:    { name: "Purple",    a: "#c084fc" },
-  plum:      { name: "Plum",      a: "#9333ea" },
-  // Pinks / reds
-  pink:      { name: "Pink",      a: "#f472b6" },
-  rose:      { name: "Rose",      a: "#fb7185" },
-  crimson:   { name: "Crimson",   a: "#ef4444" },
-  ruby:      { name: "Ruby",      a: "#e11d48" },
-  // Warm
-  amber:     { name: "Amber",     a: "#fbbf24" },
-  gold:      { name: "Gold",      a: "#eab308" },
-  copper:    { name: "Copper",    a: "#d97706" },
-  ember:     { name: "Ember",     a: "#f97316" },
-  sand:      { name: "Sand",      a: "#d4a574" },
-  // Neutrals
-  stone:     { name: "Stone",     a: "#a8a29e" },
-  slate:     { name: "Slate",     a: "#94a3b8" },
-  steel:     { name: "Steel",     a: "#64748b" },
-  silver:    { name: "Silver",    a: "#cbd5e1" },
+  default:  { name: "Theme default" },
+  sky:      { name: "Sky",      a: "#7dd3fc" },
+  blue:     { name: "Blue",     a: "#3b82f6" },
+  indigo:   { name: "Indigo",   a: "#818cf8" },
+  teal:     { name: "Teal",     a: "#2dd4bf" },
+  emerald:  { name: "Emerald",  a: "#34d399" },
+  violet:   { name: "Violet",   a: "#a78bfa" },
+  rose:     { name: "Rose",     a: "#fb7185" },
+  crimson:  { name: "Crimson",  a: "#ef4444" },
+  amber:    { name: "Amber",    a: "#fbbf24" },
+  copper:   { name: "Copper",   a: "#d97706" },
+  slate:    { name: "Slate",    a: "#94a3b8" },
+};
+
+const RETIRED_PALETTES = {
+  powderblue: "sky", babyblue: "sky", skylight: "sky", azure: "blue", sapphire: "blue",
+  aqualight: "teal", seafoam: "teal", cyan: "teal", ocean: "teal",
+  mintice: "emerald", pistachio: "emerald", mint: "emerald", forest: "emerald", lime: "emerald", jade: "emerald",
+  butter: "amber", cream: "amber", gold: "amber", apricot: "copper", peach: "copper", ember: "copper", sand: "copper",
+  blush: "rose", pink: "rose", ruby: "crimson", lilac: "violet", lavender: "violet", purple: "violet", plum: "violet",
+  pearl: "slate", cloud: "slate", stone: "slate", steel: "slate", silver: "slate",
 };
 
 const PRAYER_ORDER = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
@@ -492,6 +383,17 @@ async function loadPrayers(force = false) {
     hijri = cache.hijri;
     return;
   }
+  // Worked out on the device; the network is only for cities we have no coordinates for.
+  const place = ZakkirTimes.place(state);
+  if (place) {
+    const { Sunrise, ...timings } = ZakkirTimes.timings(place, state.method, state.asrFactor || 1);
+    prayers = timings;
+    hijri = `${ZakkirTimes.hijri(ZakkirTimes.localDay(new Date()), state.hijriAdjust || 0).text} AH`;
+    state.prayerCache = { date: today, city: state.city, country: state.country, lat: state.lat, lng: state.lng, method: state.method, timings, hijri };
+    storage.set({ prayerCache: state.prayerCache });
+    lastErr = null;
+    return;
+  }
   try {
     let url;
     if (useCoords) {
@@ -515,8 +417,8 @@ async function loadPrayers(force = false) {
     lastErr = null;
   } catch (e) {
     lastErr = useCoords
-      ? "Failed to load prayer times — check your connection."
-      : "Failed to load prayer times — check city/country.";
+      ? "Failed to load prayer times. Check your connection."
+      : "Failed to load prayer times. Check city/country.";
   }
 }
 
@@ -545,6 +447,7 @@ const icon = {
   expand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>`,
   pin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4.76l2 3.24H7l2-3.24Z"/></svg>`,
   unpin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M12 17v5"/><path d="M9 10.76V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4.76l2 3.24H7l2-3.24Z"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`,
   cal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>`,
 };
 
@@ -555,8 +458,7 @@ const IS_PINNED = (() => {
 
 // ---------- views ----------
 function headerHTML() {
-  return `
-    <div class="brand"><img class="logo" src="icon.png" alt=""/><span><span class="name">Zakkir</span><span class="brand-sub">Daily remembrance</span></span></div>
+  return `${state.lookInvite ? `<div class="look-invite"><span>4 new looks</span><button type="button" data-look-see>See them</button><button type="button" data-look-dismiss aria-label="Dismiss">×</button></div>` : ""}
     <div class="icons">
       <button class="icon-btn" id="pinBtn" title="${IS_PINNED ? "Close pinned window" : "Pin (keep open)"}">${IS_PINNED ? icon.unpin : icon.pin}</button>
       <button class="icon-btn" data-go="schedule" title="Monthly schedule">${icon.cal}</button>
@@ -588,7 +490,7 @@ function focusedLine() {
 function prayerCardHTML() {
   const np = nextPrayer();
   const nextName = np ? np.name : (lastErr ? "Unavailable" : "Loading…");
-  const countdown = np ? `${np.h}h ${String(np.m).padStart(2, "0")}m` : "—";
+  const countdown = np ? `${np.h}h ${String(np.m).padStart(2, "0")}m` : "--";
   return `
     <div class="prayer-collapsed-row">
       <div class="prayer-collapsed-main"><strong><span>Next prayer:</span> ${nextName}</strong></div>
@@ -612,7 +514,7 @@ function prayerCardHTML() {
       ${PRAYER_ORDER.map((name) => {
         const isCurrent = np && np.name === name;
         const isFocus = focusedPrayer === name;
-        const t = prayers ? fmt12(prayers[name]) : "—";
+        const t = prayers ? fmt12(prayers[name]) : "--";
         const cls = ["prayer"];
         if (isCurrent) cls.push("current");
         if (isFocus) cls.push("focused");
@@ -643,7 +545,7 @@ function wirePrayerCollapse() {
 const dCaret = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ts-caret"><path d="M6 9l6 6 6-6"/></svg>`;
 function dropdownHTML(id, value, options, opts = {}) {
   const cur = options.find((o) => String(o.v) === String(value));
-  const label = cur ? cur.l : (opts.placeholder || "—");
+  const label = cur ? cur.l : (opts.placeholder || "--");
   return `<div class="ts-wrap${opts.full ? " ts-full" : ""}" data-ts="${id}">
     <button type="button" class="ts-btn" data-ts-btn aria-haspopup="listbox">
       <span class="ts-label">${label}</span>${dCaret}
@@ -690,16 +592,6 @@ function wireDropdowns(handlers, root) {
   }
 }
 
-function catRowHTML() {
-  const list = currentDhikrList();
-  const z = list[state.azkarIndex] || { count: "1" };
-  const target = parseInt(z.count, 10) || 1;
-  return `
-    <span class="section-label">Today's azkar</span>
-    <div class="cat-tools">${dropdownHTML("catPick", state.category, CATS.map((c) => ({ v: c, l: c })), { full: true })}
-    <span class="counter">${state.azkarCount} / ${target}</span></div>`;
-}
-
 function splitOpeningFormula(content) {
   const lines = String(content || "").split("\n");
   if (lines.length < 2) return { preamble: "", body: String(content || "") };
@@ -715,7 +607,7 @@ function splitOpeningFormula(content) {
 
 function azkarCardHTML() {
   const list = currentDhikrList();
-  const z = list[state.azkarIndex] || { content: "—", count: "1", description: "" };
+  const z = list[state.azkarIndex] || { content: "--", count: "1", description: "" };
   const target = parseInt(z.count, 10) || 1;
   const pct = Math.min(100, (state.azkarCount / target) * 100);
   const overallPct = list.length ? Math.min(100, ((state.azkarIndex + 1) / list.length) * 100) : 0;
@@ -724,7 +616,7 @@ function azkarCardHTML() {
   return `
     <div class="azkar-context ${morning ? "is-morning" : "is-evening"}" aria-live="polite">
       <span class="azkar-context-balance" aria-hidden="true"></span>
-      <div class="azkar-context-copy"><strong lang="ar">${morning ? MORNING_CAT : EVENING_CAT}</strong></div>
+      <div class="azkar-context-copy"><button type="button" class="azkar-cat-btn" id="catMenuBtn" aria-haspopup="menu" aria-expanded="false" title="Change azkar (C)"><strong lang="ar">${state.category}</strong>${categoryDoneToday(state.category) ? `<span class="azkar-cat-done" title="Completed today">${icon.check}</span>` : ""}<span class="azkar-cat-chev" aria-hidden="true">${icon.chevronDown}</span></button></div>
       <span class="counter azkar-current-count" aria-label="Current dhikr progress"><span class="azkar-count-cur">${state.azkarCount}</span><span class="azkar-count-sep" aria-hidden="true">/</span><span class="azkar-count-total">${target}</span></span>
     </div>
     <div class="progress azkar-current-progress"><div style="transform:scaleX(${pct / 100})"></div></div>
@@ -733,7 +625,8 @@ function azkarCardHTML() {
       <div class="dhikr" lang="ar">${reading.body}</div>
       ${z.description ? `<div class="desc">${z.description}</div>` : ""}
     </div>
-    <div class="azkar-overall-track" role="progressbar" aria-label="Overall azkar progress" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${state.azkarIndex + 1}"><div style="transform:scaleX(${overallPct / 100})"></div></div>`;
+    <div class="azkar-overall-track" role="progressbar" aria-label="Overall azkar progress" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${state.azkarIndex + 1}"><div style="transform:scaleX(${overallPct / 100})"></div></div>
+    ${state.tapHintSeen ? "" : `<div class="azkar-tap-hint" aria-hidden="true">Tap anywhere on the card to count</div>`}`;
 }
 
 function navIndicatorText() {
@@ -755,9 +648,9 @@ function animateAzkarSwap(direction, paint) {
 
   const innerContent = el.querySelector(".azkar-body-wrapper") || el.querySelector(".dhikr") || el;
 
-  innerContent.style.transition = "transform 0.12s cubic-bezier(0.4, 0, 1, 1), opacity 0.12s ease";
-  innerContent.style.transform = `translateX(${direction > 0 ? -50 : 50}px)`;
-  innerContent.style.opacity = "0.2";
+  innerContent.style.transition = "transform 120ms cubic-bezier(0.4, 0, 1, 1), opacity 120ms ease-in";
+  innerContent.style.transform = `translateX(${direction > 0 ? -16 : 16}px)`;
+  innerContent.style.opacity = "0";
 
   window.setTimeout(() => {
     paint();
@@ -769,15 +662,15 @@ function animateAzkarSwap(direction, paint) {
 
     const newInner = newEl.querySelector(".azkar-body-wrapper") || newEl.querySelector(".dhikr") || newEl;
     newInner.style.transition = "none";
-    newInner.style.transform = `translateX(${direction > 0 ? 40 : -40}px)`;
-    newInner.style.opacity = "0.2";
+    newInner.style.transform = `translateX(${direction > 0 ? 16 : -16}px)`;
+    newInner.style.opacity = "0";
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        newInner.style.transition = "transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.1), opacity 0.2s ease";
+        newInner.style.transition = "transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease)";
         newInner.style.transform = "translateX(0)";
         newInner.style.opacity = "1";
-        newEl.style.transition = "height 0.2s cubic-bezier(0.22, 1, 0.36, 1)";
+        newEl.style.transition = "height var(--dur-2) var(--ease)";
         newEl.style.height = `${nextHeight}px`;
       });
     });
@@ -792,9 +685,209 @@ function animateAzkarSwap(direction, paint) {
       }
       azkarNavigationBusy = false;
       azkarTransitionTimer = null;
-    }, 230);
-  }, 110);
+    }, 240);
+  }, 120);
 }
+
+// ---------- counting, completion and the category menu ----------
+let azkarCelebrating = false;
+let azkarAdvancePending = false;
+
+function countDhikr() {
+  if (azkarCelebrating || azkarNavigationBusy || azkarAdvancePending) return;
+  const list = currentDhikrList();
+  const z = list[state.azkarIndex]; if (!z) return;
+  if (!state.tapHintSeen) {
+    state.tapHintSeen = true;
+    storage.set({ tapHintSeen: true });
+    const hint = document.querySelector(".azkar-tap-hint");
+    if (hint) { hint.classList.add("is-leaving"); setTimeout(() => hint.remove(), 220); }
+  }
+  const target = parseInt(z.count, 10) || 1;
+  const next = state.azkarCount + 1;
+  if (next < target) {
+    // in-place patch: no full re-render, no flicker
+    state.azkarCount = next;
+    persistAzkarCount(next);
+    patchCount(next, target);
+    return;
+  }
+  patchCount(target, target);
+  if (state.azkarIndex === list.length - 1) {
+    markCategoryDone(state.category);
+    celebrateCompletion();
+  } else {
+    // finish: advance through the same animated path as navigation
+    azkarAdvancePending = true;
+    setTimeout(() => { azkarAdvancePending = false; navigateAzkar(1); }, 280);
+  }
+}
+
+function dateKeyOffset(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return notificationScheduler.localDateKey(d);
+}
+
+function categoryDoneToday(cat) {
+  return (state.azkarDone?.[dateKeyOffset(0)] || []).includes(cat);
+}
+
+function markCategoryDone(cat) {
+  const today = dateKeyOffset(0);
+  const done = { ...(state.azkarDone || {}) };
+  if (!(done[today] || []).includes(cat)) done[today] = [...(done[today] || []), cat];
+  const oldest = dateKeyOffset(60);
+  for (const k of Object.keys(done)) if (k < oldest) delete done[k];
+  state.azkarDone = done;
+  storage.set({ azkarDone: done });
+}
+
+// Consecutive days with both morning and evening azkar finished. Today only
+// counts once it is complete, so an unfinished evening never breaks a streak.
+function azkarStreak() {
+  const full = (k) => {
+    const d = state.azkarDone?.[k] || [];
+    return d.includes(MORNING_CAT) && d.includes(EVENING_CAT);
+  };
+  let day = full(dateKeyOffset(0)) ? 0 : 1;
+  let streak = 0;
+  while (full(dateKeyOffset(day))) { streak++; day++; }
+  return streak;
+}
+
+function celebrateCompletion() {
+  const card = $("#azkarTap");
+  if (!card) return;
+  azkarCelebrating = true;
+  const streak = azkarStreak();
+  const isPair = state.category === MORNING_CAT || state.category === EVENING_CAT;
+  const done = document.createElement("div");
+  done.className = "azkar-done";
+  done.setAttribute("role", "status");
+  setHTML(done, `
+    <span class="azkar-done-mark">${icon.check}</span>
+    <strong lang="ar">تقبّل الله منّا ومنكم</strong>
+    <span lang="ar" dir="rtl">أتممت ${state.category}</span>
+    ${isPair && streak > 1 ? `<span class="azkar-done-streak">${streak}-day streak</span>` : ""}`);
+  card.appendChild(done);
+  requestAnimationFrame(() => done.classList.add("is-in"));
+  patchAzkarCard();
+  const finish = () => {
+    card.removeEventListener("click", finishEarly, true);
+    done.classList.remove("is-in");
+    setTimeout(() => {
+      done.remove();
+      azkarCelebrating = false;
+      navigateAzkar(1);
+    }, 220);
+  };
+  const timer = setTimeout(finish, 2200);
+  // A tap dismisses the celebration early instead of counting.
+  function finishEarly(e) { e.stopPropagation(); clearTimeout(timer); finish(); }
+  setTimeout(() => card.addEventListener("click", finishEarly, true), 300);
+}
+
+function closeCatMenu() {
+  const menu = document.querySelector(".cat-menu");
+  if (!menu) return;
+  document.removeEventListener("pointerdown", menu._outside, true);
+  $("#catMenuBtn")?.setAttribute("aria-expanded", "false");
+  menu.classList.remove("open");
+  setTimeout(() => menu.remove(), 160);
+}
+
+function chooseCategory(cat) {
+  closeCatMenu();
+  const auto = cat === null;
+  const want = auto ? autoTimeCategory() : cat;
+  state.autoTime = auto;
+  storage.set({ autoTime: auto });
+  if (want === state.category) { $("#catMenuBtn")?.focus(); return; }
+  animateAzkarSwap(1, () => {
+    state.category = want;
+    state.azkarIndex = 0;
+    state.azkarCount = 0;
+    storage.set({ category: want, azkarIndex: 0, azkarCount: 0 });
+    patchAzkarCard();
+  });
+}
+
+function openCatMenu(anchor) {
+  closeCatMenu();
+  const streak = azkarStreak();
+  const menu = document.createElement("div");
+  menu.className = "cat-menu";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Choose azkar");
+  setHTML(menu, `
+    <button type="button" class="cat-opt cat-opt-auto ${state.autoTime ? "active" : ""}" role="menuitemradio" aria-checked="${state.autoTime}" data-cat-auto>
+      <span class="cat-opt-text"><strong>Morning / evening</strong><small>Switches automatically at Fajr and Maghrib</small></span>
+      <span class="cat-opt-state">${state.autoTime ? icon.check : ""}</span>
+    </button>
+    <div class="cat-menu-sep" role="separator"></div>
+    ${CATS.map((c) => `
+      <button type="button" class="cat-opt ${!state.autoTime && state.category === c ? "active" : ""}" role="menuitemradio" aria-checked="${!state.autoTime && state.category === c}" data-cat="${c}">
+        <span class="cat-opt-text" lang="ar" dir="rtl"><strong>${c}</strong></span>
+        <span class="cat-opt-meta">${categoryDoneToday(c) ? `<span class="cat-opt-done" title="Completed today">${icon.check}</span>` : ""}<span class="cat-opt-count">${flattenCategory(AZKAR_DATA[c] || []).length}</span></span>
+      </button>`).join("")}
+    ${streak > 0 ? `<div class="cat-menu-foot"><strong>${streak}-day streak</strong><span>Morning and evening azkar, every day</span></div>` : ""}`);
+  document.body.appendChild(menu);
+
+  const r = anchor.getBoundingClientRect();
+  const width = Math.min(300, innerWidth - 24);
+  const left = Math.max(12, Math.min(innerWidth - width - 12, r.left + r.width / 2 - width / 2));
+  menu.style.width = `${width}px`;
+  menu.style.left = `${left}px`;
+  menu.style.top = `${r.bottom + 6}px`;
+  menu.style.maxHeight = `${Math.max(160, innerHeight - r.bottom - 18)}px`;
+  menu.style.transformOrigin = `${r.left + r.width / 2 - left}px 0`;
+  anchor.setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => menu.classList.add("open"));
+
+  const items = [...menu.querySelectorAll(".cat-opt")];
+  (menu.querySelector(".cat-opt.active") || items[0]).focus({ preventScroll: true });
+  menu.querySelector("[data-cat-auto]").addEventListener("click", () => chooseCategory(null));
+  menu.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => chooseCategory(b.dataset.cat)));
+  menu.addEventListener("keydown", (e) => {
+    const i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      items[e.key === "Home" ? 0 : items.length - 1].focus();
+    } else if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      closeCatMenu();
+      anchor.focus();
+    }
+    e.stopPropagation();
+  });
+  menu._outside = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) closeCatMenu(); };
+  document.addEventListener("pointerdown", menu._outside, true);
+}
+
+// ---------- keyboard shortcuts ----------
+document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (state.view !== "home") {
+    if (e.key === "Escape") { e.preventDefault(); update({ view: "home" }); }
+    return;
+  }
+  if (document.querySelector(".cat-menu")) return;
+  const onOtherButton = t && t.tagName === "BUTTON";
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if ((key === " " || key === "Enter") && !onOtherButton) { e.preventDefault(); countDhikr(); }
+  else if (key === "ArrowRight") { e.preventDefault(); navigateAzkar(1); }
+  else if (key === "ArrowLeft") { e.preventDefault(); navigateAzkar(-1); }
+  else if (key === "r") $("#resetBtn")?.click();
+  else if (key === "c") { e.preventDefault(); const b = $("#catMenuBtn"); if (b) openCatMenu(b); }
+  else if (key === "s") update({ view: "settings" });
+  else if (key === "m") update({ view: "schedule" });
+});
 
 function navigateAzkar(direction) {
   const list = currentDhikrList();
@@ -813,7 +906,7 @@ function renderHome() {
     <div class="app home-view">
       <div class="header" id="headerRegion">${headerHTML()}</div>
       <section class="card prayer-card ${state.prayerCollapsed ? "is-collapsed" : ""}" id="prayerRegion" aria-label="Prayer times">${prayerCardHTML()}</section>
-      <button type="button" class="azkar-card" id="azkarTap" aria-label="Count this dhikr">${azkarCardHTML()}</button>
+      <div class="azkar-card" id="azkarTap" role="button" tabindex="0" aria-label="Count this dhikr">${azkarCardHTML()}</div>
       <div class="nav-row">
         <button class="nav-btn" data-nav="-1" title="Previous dhikr">${icon.prev}<span>Previous</span></button>
         <button class="nav-btn reset-btn" id="resetBtn" title="Reset count">${icon.reset}<span>Reset</span></button>
@@ -1017,8 +1110,27 @@ function hijriEventName(hMonthNum, hDay) {
 let _scheduleData = null;     // { ym, key, days: [{g, h, timings}], loading, error }
 let _scheduleLoadingKey = null;
 
+const HIJRI_MONTHS_AR = ["مُحَرَّم", "صَفَر", "رَبيع الأوّل", "رَبيع الثاني", "جُمادى الأولى", "جُمادى الآخرة", "رَجَب", "شَعْبان", "رَمَضان", "شَوّال", "ذوالقعدة", "ذوالحجة"];
+function offlineMonth(ym, place) {
+  const [y, m] = ym.split("-").map(Number);
+  return Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
+    const date = new Date(y, m - 1, i + 1), hj = ZakkirTimes.hijri(ZakkirTimes.localDay(date), state.hijriAdjust || 0);
+    const { Sunrise, ...timings } = ZakkirTimes.timings(place, state.method, state.asrFactor || 1, date);
+    return {
+      g: String(i + 1).padStart(2, "0"), weekday: date.toLocaleDateString("en", { weekday: "long" }), h: `${hj.d} ${hj.name}`,
+      hDay: String(hj.d).padStart(2, "0"), hMonth: hj.name, hMonthAr: HIJRI_MONTHS_AR[hj.m - 1], hMonthNum: hj.m, hYear: String(hj.y), timings,
+    };
+  });
+}
+
 async function fetchMonth(ym) {
   const key = scheduleCacheKey(state, ym);
+  const place = ZakkirTimes.place(state);
+  if (place) {
+    _scheduleData = { ym, key, days: offlineMonth(ym, place), error: null, loading: false };
+    if (state.view === "schedule") Promise.resolve().then(() => { if (state.view === "schedule") patchSchedule(); });
+    return;
+  }
   const cached = state.scheduleCache?.[key];
   const fresh = cached && (Date.now() - (cached.fetchedAt || 0) < 24 * 3600 * 1000);
   if (cached) {
@@ -1069,7 +1181,7 @@ async function fetchMonth(ym) {
     storage.set({ scheduleCache: state.scheduleCache });
     _scheduleData = { ym, key, days, error: null, loading: false };
   } catch (e) {
-    if (_scheduleData) _scheduleData.error = "Failed to load schedule — check your connection.";
+    if (_scheduleData) _scheduleData.error = "Failed to load schedule. Check your connection.";
     if (_scheduleData) _scheduleData.loading = false;
     if (!_scheduleData?.days) _scheduleData = { ym, key, days: null, error: "Failed to load schedule.", loading: false };
   } finally {
@@ -1136,7 +1248,7 @@ function scheduleBodyHTML() {
     const evt = hijriEventName(d.hMonthNum, d.hDay);
     const wd = (d.weekday || "").toLowerCase();
     const isSunnahFast = state.sunnahFastHighlight && (wd === "monday" || wd === "thursday");
-    const fastTitle = wd === "monday" ? "Sunnah fast — Monday" : "Sunnah fast — Thursday";
+    const fastTitle = wd === "monday" ? "Sunnah fast: Monday" : "Sunnah fast: Thursday";
     const classes = [
       isToday ? "today" : "",
       rollover ? "hijri-rollover" : "",
@@ -1263,19 +1375,17 @@ function wireSchedule() {
   });
 }
 
-function themeCardsHTML(themes, featured = false) {
+function themeCardsHTML(themes) {
   return themes.map(([id, label]) => `
-    <button class="theme-card ${featured ? "theme-featured" : ""} ${state.theme === id ? "active" : ""}" data-theme="${id}">
+    <button class="theme-card ${state.theme === id ? "active" : ""}" data-theme="${id}">
       <div class="sw" data-theme-sw="${id}"></div><span class="theme-name">${label}</span>
     </button>`).join("");
 }
-const CLASSIC_THEME_INDEX = THEMES.findIndex(([id]) => id === "light");
-const DESIGN_ERA_THEME_COUNT = 3;
-const GLASS_THEME_COUNT = 3;
-const BOLD_THEME_COUNT = 1;
-const GLASS_THEME_START = DESIGN_ERA_THEME_COUNT;
-const BOLD_THEME_START = GLASS_THEME_START + GLASS_THEME_COUNT;
-const FEATURED_THEME_COUNT = BOLD_THEME_START + BOLD_THEME_COUNT;
+
+const LOOKS = [["daylight", "Daylight"], ["flood", "Flood"], ["line", "Line"], ["grove", "Grove"], ["classic", "Classic"]];
+function lookCardHTML() {
+  return `<div class="settings-card"><div class="settings-card-title">Look</div><div class="look-grid">${LOOKS.map(([id, label]) => `<button type="button" class="look-card" data-look="${id}" aria-pressed="${id === "classic"}"><i></i><span>${label}</span></button>`).join("")}</div><p class="look-note">Your settings and progress stay the same. Come back to Classic any time from Settings, under Look.</p></div>`;
+}
 
 function settingsSectionHTML(id, title, description, body) {
   return `<section class="settings-section" data-settings-panel="${id}">
@@ -1321,6 +1431,8 @@ function syncNotificationUI() {
   if (athan) { athan.checked = !!state.prayerAlertEnabled; athan.disabled = !enabled; }
   const iqama = $("#iqamaEnabled");
   if (iqama) { iqama.checked = !!state.iqamaEnabled; iqama.disabled = !enabled; }
+  const azkarReminder = $("#azkarReminderEnabled");
+  if (azkarReminder) azkarReminder.disabled = !enabled;
   document.querySelectorAll("[data-rp]").forEach((input) => {
     const active = reminderPrayerEnabled(input.dataset.rp);
     input.checked = active;
@@ -1348,7 +1460,7 @@ function refreshNotificationStatus() {
   try {
     api.runtime.sendMessage({ type: "status" }, (resp) => {
       if (api.runtime.lastError || !resp) {
-        setNotificationStatus("Background is not responding — reload the extension and try again.", "err");
+        setNotificationStatus("Background is not responding. Reload the extension and try again.", "err");
         return;
       }
       const parts = [];
@@ -1424,12 +1536,13 @@ function settingsBodyHTML(id) {
         <div class="athan-line"><div class="athan-copy"><strong>After athan</strong><span>Remind me when it is time for iqama.</span></div><label class="switch" aria-label="Notify for iqama"><input type="checkbox" id="iqamaEnabled" ${state.iqamaEnabled ? "checked" : ""} ${notificationsOff ? "disabled" : ""}/><span></span></label></div>
         <div class="prayer-timing-list">${PRAYER_ORDER.map((p) => prayerTimingHTML(p, notificationsOff)).join("")}</div>
       </div>
+      <div class="notification-block settings-card azkar-reminder-block"><div class="athan-line"><div class="athan-copy"><strong>Morning and evening azkar</strong><span>A gentle nudge after Fajr and Asr. Skipped on days you have already finished them.</span></div><label class="switch" aria-label="Remind me of morning and evening azkar"><input type="checkbox" id="azkarReminderEnabled" ${state.azkarReminderEnabled ? "checked" : ""} ${notificationsOff ? "disabled" : ""}/><span></span></label></div></div>
       <div class="settings-card"><div class="settings-card-title">Reminder sound</div><div class="sound-grid">${SOUNDS.map(([id, label]) => `<label class="sound-option ${state.reminderSound === id ? "active" : ""}" data-sound="${id}"><input type="radio" name="reminderSound" value="${id}" ${state.reminderSound === id ? "checked" : ""} style="display:none">${label}</label>`).join("")}</div><div class="sound-actions"><button class="loc-btn" id="testSoundBtn">Test Sound</button></div></div>
     </div>
     <div class="notification-confirmation ${state.notificationsEnabled ? "" : "paused"}"><span class="confirmation-dot"></span><p>${notificationSummary()}</p></div>`;
   }
-  if (id === "reading") return `<div class="settings-card"><div class="font-grid">${Object.keys(FONT_MAP).map((f) => `<button class="pill ${state.font === f ? "active" : ""}" data-font="${f}" aria-label="${f}"><span class="font-sample">أبجد</span><span>${f}</span></button>`).join("")}</div><div class="row"><label>Arabic size</label><input type="range" min="0.7" max="2" step="0.05" value="${state.arSize}" id="arSize"/><span>${state.arSize.toFixed(2)}×</span></div><div class="preview">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div></div>`;
-  if (id === "appearance") return `<div class="settings-card"><div class="theme-intro">Choose a complete visual system. Themes can change geometry, depth, texture, motion, and color. The accent palette remains customizable.</div><div class="theme-collection-title"><span>Design eras</span><span>${DESIGN_ERA_THEME_COUNT}</span></div><div class="theme-grid theme-grid-featured">${themeCardsHTML(THEMES.slice(0, GLASS_THEME_START), true)}</div><div class="theme-collection-title classic-title"><span>Glass and depth</span><span>${GLASS_THEME_COUNT}</span></div><div class="theme-grid theme-grid-featured">${themeCardsHTML(THEMES.slice(GLASS_THEME_START, BOLD_THEME_START), true)}</div><div class="theme-collection-title classic-title"><span>Bold and experimental</span><span>${BOLD_THEME_COUNT}</span></div><div class="theme-grid theme-grid-featured">${themeCardsHTML(THEMES.slice(BOLD_THEME_START, FEATURED_THEME_COUNT), true)}</div>${state.theme === "neobrutal" ? `<div class="neobrutal-tone"><span>Neobrutalist contrast</span><div class="seg"><button class="seg-btn ${state.neobrutalContrast === "quiet" ? "active" : ""}" data-neobrutal-contrast="quiet">Quiet</button><button class="seg-btn ${state.neobrutalContrast === "high" ? "active" : ""}" data-neobrutal-contrast="high">High contrast</button></div></div>` : ""}<div class="theme-collection-title classic-title"><span>Atmospheric themes</span><span>${THEMES.slice(FEATURED_THEME_COUNT, CLASSIC_THEME_INDEX).length}</span></div><div class="theme-grid">${themeCardsHTML(THEMES.slice(FEATURED_THEME_COUNT, CLASSIC_THEME_INDEX))}</div><details class="settings-advanced"><summary>Browse classic themes (${THEMES.slice(CLASSIC_THEME_INDEX).length})</summary><div class="theme-grid">${themeCardsHTML(THEMES.slice(CLASSIC_THEME_INDEX))}</div></details></div><div class="settings-card"><div class="settings-card-title">Accent color</div><div class="palette-grid">${Object.entries(PALETTES).map(([id, p]) => `<button class="palette-chip ${state.palette === id ? "active" : ""}" data-palette="${id}" title="${p.name}" aria-label="${p.name}" style="background:${p.a || "transparent"};${!p.a ? "background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,var(--line) 4px 8px);" : ""}"></button>`).join("")}</div></div>`;
+  if (id === "reading") return `<div class="settings-card"><div class="font-grid">${Object.keys(FONT_MAP).map((f) => `<button class="pill ${state.font === f ? "active" : ""}" data-font="${f}" aria-label="${f}"><span class="font-sample">أبجد</span><span>${f}</span></button>`).join("")}</div><div class="row"><label>Arabic size</label><input type="range" min="0.7" max="2" step="0.05" value="${state.arSize}" id="arSize"/><span>${state.arSize.toFixed(2)}×</span></div><div class="preview">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div></div><div class="settings-card"><div class="settings-card-title">Keyboard shortcuts</div><dl class="kbd-list">${[["Space", "Count"], ["→ / ←", "Next / previous dhikr"], ["C", "Choose azkar"], ["R", "Reset count"], ["S", "Settings"], ["M", "Monthly schedule"], ["Esc", "Back to home"]].map(([k, d]) => `<div><dt><kbd>${k}</kbd></dt><dd>${d}</dd></div>`).join("")}</dl></div>`;
+  if (id === "appearance") return `${lookCardHTML()}<div class="settings-card"><div class="settings-card-title">Theme</div><div class="theme-grid">${themeCardsHTML(THEMES)}</div><div class="theme-follow"><div><strong>Match system light/dark</strong><span>Each theme has a light or dark partner. Zakkir switches between them with your system.</span></div><label class="switch" aria-label="Match system light or dark mode"><input type="checkbox" id="followSystemTheme" ${state.followSystemTheme ? "checked" : ""}/><span></span></label></div></div><div class="settings-card"><div class="settings-card-title">Accent color</div><div class="palette-grid">${Object.entries(PALETTES).map(([id, p]) => `<button class="palette-chip ${state.palette === id ? "active" : ""}" data-palette="${id}" title="${p.name}" aria-label="${p.name}" style="background:${p.a || "transparent"};${!p.a ? "background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,var(--line) 4px 8px);" : ""}"></button>`).join("")}</div></div>`;
   if (id === "window") return `<div class="settings-card"><div class="row"><label>UI zoom</label><div class="zoom-row"><button class="zoom-btn" data-zoom="-0.1">−</button><span class="zoom-val">${Math.round(state.zoom * 100)}%</span><button class="zoom-btn" data-zoom="0.1">+</button></div></div><div class="row"><label>Width</label><input type="range" min="320" max="780" step="10" value="${state.popupW}" id="popupW"/><span>${state.popupW}px</span></div><div class="row"><label>Height</label><input type="range" min="420" max="600" step="10" value="${state.popupH}" id="popupH"/><span>${state.popupH}px</span></div></div><div class="settings-card badge-setting"><div><strong>Toolbar countdown</strong><span>Show time until the next prayer on the extension icon.</span></div><label class="switch"><input type="checkbox" id="badgeEnabled" ${state.badgeEnabled ? "checked" : ""}/><span></span></label></div>`;
   return "";
 }
@@ -1470,10 +1583,10 @@ function applyVars() {
     document.body.classList.remove("theme-" + id);
     if (THEME_BASES[id]) document.body.classList.remove("theme-" + THEME_BASES[id]);
   }
-  const theme = validThemes.includes(state.theme) ? state.theme : DEFAULTS.theme;
+  const wanted = effectiveTheme();
+  const theme = validThemes.includes(wanted) ? wanted : DEFAULTS.theme;
   document.body.classList.add("theme-" + theme);
   if (THEME_BASES[theme]) document.body.classList.add("theme-" + THEME_BASES[theme]);
-  document.body.classList.toggle("neobrutal-high", state.neobrutalContrast === "high");
   const font = FONT_MAP[state.font] ? state.font : "Scheherazade";
   document.body.style.setProperty("--ar-font", FONT_MAP[font]);
   document.body.style.setProperty("--ar-size", state.arSize);
@@ -1530,7 +1643,7 @@ function patchAzkarCard() {
   const el = $("#azkarTap");
   if (el) {
     const list = currentDhikrList();
-    const z = list[state.azkarIndex] || { content: "—", count: "1", description: "" };
+    const z = list[state.azkarIndex] || { content: "--", count: "1", description: "" };
     const target = parseInt(z.count, 10) || 1;
     const bodyWrapper = el.querySelector(".azkar-body-wrapper");
 
@@ -1538,7 +1651,12 @@ function patchAzkarCard() {
       const reading = splitOpeningFormula(z.content);
       const morning = state.category === MORNING_CAT;
       const contextCopy = el.querySelector(".azkar-context-copy strong");
-      if (contextCopy) contextCopy.textContent = morning ? "أذكار الصباح" : "أذكار المساء";
+      if (contextCopy) contextCopy.textContent = state.category;
+      const catBtn = el.querySelector(".azkar-cat-btn");
+      const doneMark = catBtn?.querySelector(".azkar-cat-done");
+      if (catBtn && categoryDoneToday(state.category) && !doneMark) {
+        catBtn.querySelector(".azkar-cat-chev")?.insertAdjacentHTML("beforebegin", `<span class="azkar-cat-done" title="Completed today">${icon.check}</span>`);
+      } else if (doneMark && !categoryDoneToday(state.category)) doneMark.remove();
       const context = el.querySelector(".azkar-context");
       if (context) {
         context.classList.toggle("is-morning", morning);
@@ -1629,7 +1747,7 @@ function syncNotificationDependencies() {
   }
 }
 
-const VAR_ONLY_KEYS = new Set(["font", "arSize", "theme", "palette", "neobrutalContrast", "zoom", "popupW", "popupH"]);
+const VAR_ONLY_KEYS = new Set(["font", "arSize", "theme", "followSystemTheme", "palette", "zoom", "popupW", "popupH"]);
 const AZKAR_ONLY_KEYS = new Set(["azkarIndex", "azkarCount", "category"]);
 
 function update(patch, persist = true) {
@@ -1657,6 +1775,8 @@ function wire() {
       renderSettingsSectionInPlace();
     })
   );
+  $("[data-look-see]")?.addEventListener("click", () => update({ lookInvite: false, settingsSection: "appearance", view: "settings" }));
+  $("[data-look-dismiss]")?.addEventListener("click", () => update({ lookInvite: false }));
 
   if (state.view === "schedule") {
     const ym = currentScheduleYM();
@@ -1670,21 +1790,20 @@ function wire() {
   // Home interactions
   wirePrayerCollapse();
   const tap = $("#azkarTap");
-  if (tap) tap.addEventListener("click", () => {
-    const list = currentDhikrList();
-    const z = list[state.azkarIndex]; if (!z) return;
-    const target = parseInt(z.count, 10) || 1;
-    const next = state.azkarCount + 1;
-    if (next >= target) {
-      // finish: patch in place, then advance through the same animated path as navigation
-      patchCount(target, target);
-      setTimeout(() => navigateAzkar(1), 280);
-    } else {
-      // in-place patch: no full re-render, no flicker
-      state.azkarCount = next;
-      persistAzkarCount(next);
-      patchCount(next, target);
-    }
+  if (tap) tap.addEventListener("click", (e) => {
+    if (e.target.closest(".azkar-cat-btn")) return;
+    countDhikr();
+  });
+  if (tap) tap.addEventListener("keydown", (e) => {
+    if (e.target !== tap || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    countDhikr();
+  });
+  const catBtn = $("#catMenuBtn");
+  if (catBtn) catBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (document.querySelector(".cat-menu")) closeCatMenu();
+    else openCatMenu(catBtn);
   });
   document.querySelectorAll("[data-nav]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -1701,15 +1820,6 @@ function wire() {
     storage.set({ azkarCount: 0 });
     patchCount(0, target);
   });
-  // Themed dropdowns (replaces native <select>)
-  wireDropdowns({
-    catPick: (v) => {
-      state.autoTime = false;
-      storage.set({ autoTime: false });
-      update({ category: v, azkarIndex: 0, azkarCount: 0 });
-    },
-  });
-  // openTab removed — no longer used
   const pinBtn = $("#pinBtn");
   if (pinBtn) pinBtn.addEventListener("click", () => {
     if (IS_PINNED) { window.close(); return; }
@@ -1729,6 +1839,13 @@ function wire() {
 }
 
 function wireSettings() {
+  document.querySelectorAll("[data-look]").forEach((b) => b.addEventListener("click", async () => {
+    const look = b.dataset.look;
+    if (look === "classic") return;
+    try { localStorage.setItem("zakkir-look", look); } catch {}
+    await chrome.storage.local.set({ look, lookInvite: false, view: "home" });
+    location.replace(chrome.runtime.getURL(ZakkirLooks[look]));
+  }));
   wireDropdowns({
     method: async (v) => {
       state.method = parseInt(v, 10);
@@ -1755,22 +1872,8 @@ function wireSettings() {
   });
   document.querySelectorAll("[data-theme]").forEach((b) =>
     b.addEventListener("click", () => {
-      const previousTheme = state.theme;
       update({ theme: b.dataset.theme });
       patchSettingsActive("data-theme", b.dataset.theme);
-      const tone = document.querySelector(".neobrutal-tone");
-      if (b.dataset.theme === "neobrutal" && !tone) {
-        const picker = document.createElement("div");
-        picker.className = "neobrutal-tone";
-        picker.innerHTML = `<span>Neobrutalist contrast</span><div class="seg"><button class="seg-btn ${state.neobrutalContrast === "quiet" ? "active" : ""}" data-neobrutal-contrast="quiet">Quiet</button><button class="seg-btn ${state.neobrutalContrast === "high" ? "active" : ""}" data-neobrutal-contrast="high">High contrast</button></div>`;
-        b.closest(".theme-grid")?.after(picker);
-        picker.querySelectorAll("[data-neobrutal-contrast]").forEach((button) => button.addEventListener("click", () => {
-          update({ neobrutalContrast: button.dataset.neobrutalContrast });
-          patchSettingsActive("data-neobrutal-contrast", button.dataset.neobrutalContrast);
-        }));
-      } else if (previousTheme === "neobrutal" && b.dataset.theme !== "neobrutal") {
-        tone?.remove();
-      }
     })
   );
   document.querySelectorAll("[data-palette]").forEach((b) =>
@@ -1779,129 +1882,25 @@ function wireSettings() {
       patchSettingsActive("data-palette", b.dataset.palette);
     })
   );
-  document.querySelectorAll("[data-neobrutal-contrast]").forEach((b) =>
-    b.addEventListener("click", () => {
-      update({ neobrutalContrast: b.dataset.neobrutalContrast });
-      patchSettingsActive("data-neobrutal-contrast", b.dataset.neobrutalContrast);
-    })
-  );
+
   // paint theme swatches with each theme's accent/bg preview
   const THEME_SW = {
-    metro:       { bg: "#f1f1f1", a: "#e11d48", style: "metro" },
-    material:    { bg: "#eef2f6", a: "#6750a4", style: "material" },
-    neumorphic:  { bg: "#dce3e8", a: "#315f75", style: "neumorphic" },
-    aqua:        { bg: "linear-gradient(180deg,#edf3ed,#a9c4bd)", a: "#5c827a", style: "aqua" },
-    liquidglass: { bg: "linear-gradient(135deg,#e7ebe6,#cbd2ce 48%,#dfdfd7)", a: "#657d77", style: "liquidglass" },
-    frutiger:    { bg: "linear-gradient(180deg,#d3e1dc 0 48%,#aabd9b 49%)", a: "#5d8778", style: "frutiger" },
-    neobrutal:   { bg: "#d8d0bd", a: "#657d70", style: "neobrutal" },
-    webbrutal:   { bg: "#f2f2ed", a: "#49665b", style: "webbrutal" },
-    "metro-dark":       { bg: "#151719", a: "#69aa98", style: "metro" },
-    "material-dark":    { bg: "#17181d", a: "#b5a3d4", style: "material" },
-    "neumorphic-dark":  { bg: "#222a2e", a: "#78ad9e", style: "neumorphic" },
-    "aqua-dark":        { bg: "linear-gradient(180deg,#183139,#0c1c22)", a: "#79b7a9", style: "aqua" },
-    "liquidglass-dark": { bg: "linear-gradient(135deg,#18211f,#29322f 48%,#111817)", a: "#8bb6a8", style: "liquidglass" },
-    "frutiger-dark":    { bg: "linear-gradient(180deg,#243b42 0 48%,#1d3028 49%)", a: "#91b69b", style: "frutiger" },
-    "editorial-dark":   { bg: "#1d1b19", a: "#c9826c", style: "editorial" },
-    "softclay-dark":    { bg: "#292522", a: "#b58a70", style: "softclay" },
-    "webbrutal-dark":   { bg: "#111312", a: "#8bb9a7", style: "webbrutal" },
-    editorial:  { bg: "#f3efe6", a: "#b53824", style: "editorial" },
-    blueprint:  { bg: "#102b42", a: "#68d4ff", style: "blueprint" },
-    softclay:   { bg: "#ddd5ca", a: "#806454", style: "softclay" },
-    control:    { bg: "#15191c", a: "#d8f34a", style: "control" },
-    glass:      { bg: "linear-gradient(135deg,#102c38,#38555d)", a: "#8be0c7", style: "glass" },
-    noor:       { bg: "linear-gradient(145deg,#fffaf0,#ead7a8)", a: "#b88632", style: "light" },
-    celestial:  { bg: "linear-gradient(145deg,#080d2a,#263169)", a: "#b6c8ff", style: "stars" },
-    sahara:     { bg: "linear-gradient(145deg,#f8e4c3,#d99361)", a: "#a94f2a", style: "dune" },
-    andalus:    { bg: "linear-gradient(145deg,#092d2a,#286a5d)", a: "#d9bd76", style: "tile" },
-    motherpearl:{ bg: "linear-gradient(135deg,#f8f5f1,#d9eced 48%,#eadde6)", a: "#397f80", style: "pearl" },
-    minaret:    { bg: "linear-gradient(145deg,#eaf5f3,#a9d1cc)", a: "#126c6f", style: "arch" },
-    olive:      { bg: "linear-gradient(145deg,#f0edda,#9eaa72)", a: "#576737", style: "leaf" },
-    ramadan:    { bg: "linear-gradient(145deg,#21103b,#623970)", a: "#ffc96b", style: "lantern" },
-    zen:        { bg: "linear-gradient(145deg,#eeece6,#aaa9a3)", a: "#52575a", style: "stone" },
-    nightdune:  { bg: "linear-gradient(145deg,#101328,#3d3153)", a: "#e0b873", style: "nightdune" },
-    wadi:       { bg: "linear-gradient(145deg,#092d3b,#54a8a3)", a: "#baf1d7", style: "wadi" },
-    patina:     { bg: "linear-gradient(145deg,#123d3c,#987453)", a: "#e5b96c", style: "patina" },
-    calligraphy:{ bg: "linear-gradient(145deg,#f5f2e9,#292827)", a: "#ba8d32", style: "calligraphy" },
-    light:      { bg: "#ffffff", a: "#2563eb" },
-    paper:      { bg: "#f7f5ef", a: "#374151" },
-    sepia:      { bg: "#fbf5e3", a: "#6b4f2a" },
-    "solar-l":  { bg: "#fdf6e3", a: "#268bd2" },
-    "gruv-l":   { bg: "#fbf1c7", a: "#af3a03" },
-    "rosepine-d": { bg: "#faf4ed", a: "#b4637a" },
-    "mint-l":   { bg: "#f1faf5", a: "#0f766e" },
-    latte:      { bg: "#eff1f5", a: "#8839ef" },
-    dark:       { bg: "#161922", a: "#60a5fa" },
-    midnight:   { bg: "#11162a", a: "#7dd3fc" },
-    slate:      { bg: "#1a2029", a: "#94a3b8" },
-    coffee:     { bg: "#221a14", a: "#d4a574" },
-    nord:       { bg: "#2e3440", a: "#88c0d0" },
-    dracula:    { bg: "#282a36", a: "#bd93f9" },
-    "gruv-d":   { bg: "#282828", a: "#fabd2f" },
-    "solar-d":  { bg: "#002b36", a: "#268bd2" },
-    rosepine:   { bg: "#191724", a: "#ebbcba" },
-    mocha:      { bg: "#1e1e2e", a: "#cba6f7" },
-    tokyo:      { bg: "#1a1b26", a: "#7aa2f7" },
-    forest:     { bg: "#0f1a14", a: "#7cb992" },
-    ocean:      { bg: "#0a1929", a: "#5eead4" },
-    mono:       { bg: "#f5f5f5", a: "#111111" },
-    terminal:   { bg: "#0a0e0a", a: "#22c55e" },
-    linen:      { bg: "#fbfaf6", a: "#475569" },
-    fog:        { bg: "#f8fafc", a: "#475569" },
-    "sky-l":    { bg: "#f0f9ff", a: "#0ea5e9" },
-    "sage-l":   { bg: "#f1f7f2", a: "#15803d" },
-    "rose-l":   { bg: "#fff1f2", a: "#e11d48" },
-    "lavender-l":{ bg: "#f5f3ff", a: "#7c3aed" },
-    "peach-l":  { bg: "#fff7ed", a: "#ea580c" },
-    "lemon-l":  { bg: "#fefce8", a: "#ca8a04" },
-    obsidian:   { bg: "#050507", a: "#f59e0b" },
-    carbon:     { bg: "#1a1a1a", a: "#ef4444" },
-    cyberpunk:  { bg: "#0a0014", a: "#ec4899" },
-    matrix:     { bg: "#000a00", a: "#22ff66" },
-    wine:       { bg: "#1a0e14", a: "#f9a8d4" },
+    frutiger:        { bg: "linear-gradient(180deg,#d3e1dc 0 48%,#aabd9b 49%)", a: "#5d8778", style: "frutiger" },
+    light:           { bg: "#fafafa", a: "#2563eb" },
+    paper:           { bg: "#f7f5ef", a: "#374151" },
+    liquidglass:     { bg: "linear-gradient(135deg,#e7ebe6,#cbd2ce 48%,#dfdfd7)", a: "#657d77", style: "liquidglass" },
+    dark:            { bg: "#0b0d12", a: "#3b82f6" },
+    "midnight-dark": { bg: "linear-gradient(180deg,#0d0f17,#05060b)", a: "#3b82f6" },
+    nord:            { bg: "#2e3440", a: "#88c0d0" },
+    mocha:           { bg: "#1e1e2e", a: "#cba6f7" },
   };
-  // Auto-preview: derive bg/accent from each theme's own CSS variables when
-  // no curated swatch entry exists, so every theme card shows a preview.
-  function isLightSwatch(bg) {
-    const m = String(bg).match(/#([0-9a-f]{6})\b/i) || String(bg).match(/#([0-9a-f]{3})\b/i);
-    if (!m) return false;
-    const hex = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
-    const r = parseInt(hex.slice(0, 2), 16) / 255;
-    const g = parseInt(hex.slice(2, 4), 16) / 255;
-    const b = parseInt(hex.slice(4, 6), 16) / 255;
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.62;
-  }
-  const cssThemeSwatches = (() => {
-    const map = new Map();
-    const themeRe = /(?:body|html)\.theme-([a-z0-9-]+)(?:\b|,)/;
-    const collect = (rules) => {
-      for (const rule of rules) {
-        if (rule.selectorText) {
-          const m = themeRe.exec(rule.selectorText);
-          if (!m || map.has(m[1])) continue;
-          const decl = {};
-          for (const prop of rule.style) {
-            if (prop.startsWith("--")) decl[prop] = rule.style.getPropertyValue(prop).trim();
-          }
-          if (!decl["--bg"] && !decl["--accent"] && !rule.style.background) continue;
-          const bg = decl["--bg"] || rule.style.background || "#ffffff";
-          map.set(m[1], { bg, a: decl["--accent"] || "#888888", light: isLightSwatch(bg) });
-        } else if (rule.cssRules) {
-          collect(Array.from(rule.cssRules));
-        }
-      }
-    };
-    for (const sheet of document.styleSheets) {
-      try { collect(Array.from(sheet.cssRules)); } catch { /* cross-origin sheets are unreadable */ }
-    }
-    return map;
-  })();
   document.querySelectorAll("[data-theme-sw]").forEach((el) => {
-    const t = THEME_SW[el.dataset.themeSw] || cssThemeSwatches.get(el.dataset.themeSw);
+    const t = THEME_SW[el.dataset.themeSw];
     if (!t) return;
     el.style.cssText = `background:${t.bg};border:1px solid var(--line);position:relative;`;
     el.textContent = "";
     const dot = document.createElement("span");
-    dot.className = `sw-scene sw-${t.style || (t.light ? "light" : "plain")}`;
+    dot.className = `sw-scene sw-${t.style || "plain"}`;
     dot.style.setProperty("--sw-accent", t.a);
     el.appendChild(dot);
   });
@@ -1987,6 +1986,12 @@ function wireSettings() {
     storage.set({ reminderMinutes: v, _sentReminders: {} });
     nudgeBackground();
   });
+  const are = $("#azkarReminderEnabled");
+  if (are) are.addEventListener("change", (e) => {
+    state.azkarReminderEnabled = e.target.checked;
+    storage.set({ azkarReminderEnabled: state.azkarReminderEnabled });
+    nudgeBackground();
+  });
   const ie = $("#iqamaEnabled");
   if (ie) ie.addEventListener("change", (e) => {
     state.iqamaEnabled = e.target.checked;
@@ -2043,6 +2048,8 @@ function wireSettings() {
       nudgeBackground();
     });
   });
+  const fst = $("#followSystemTheme");
+  if (fst) fst.addEventListener("change", (e) => update({ followSystemTheme: e.target.checked }));
   const be = $("#badgeEnabled");
   if (be) be.addEventListener("change", (e) => {
     state.badgeEnabled = e.target.checked;
@@ -2088,10 +2095,15 @@ function wireSettings() {
   state = { ...DEFAULTS, ...migratedNotifications };
   storage.set(notificationScheduler.normalizeSettings(state));
   chrome.storage.local.remove(["reminderEnabled", "athanEnabled"]);
-  // Removed themes fall back cleanly instead of leaving stale stored classes.
-  if (!THEMES.some(([id]) => id === state.theme)) {
-    state.theme = DEFAULTS.theme;
-    storage.set({ theme: state.theme });
+  // Retired themes and accents map to their closest surviving sibling.
+  if (!PALETTES[state.palette]) {
+    state.palette = RETIRED_PALETTES[state.palette] || "default";
+    storage.set({ palette: state.palette });
+  }
+  const theme = resolveTheme(state.theme);
+  if (theme !== state.theme) {
+    state.theme = theme;
+    storage.set({ theme });
   }
   // Migrate: infer location source for users upgrading from older versions
   if (!data.locationSource) {
@@ -2117,6 +2129,8 @@ function wireSettings() {
     if (applyAutoCategory()) patchAzkarCard();
   }, 30_000);
 })();
+
+systemDark?.addEventListener?.("change", () => { if (state.followSystemTheme) applyVars(); });
 
 addEventListener("pagehide", () => {
   if (countSaveTimer) storage.set({ azkarCount: state.azkarCount });

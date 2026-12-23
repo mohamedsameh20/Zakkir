@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildEvents, dueEvents, migrateSettings } = require("./notification-scheduler");
+const { buildEvents, dueEvents, dueAzkarReminders, migrateSettings } = require("./notification-scheduler");
 
 const times = { Fajr: "05:00", Dhuhr: "12:00", Asr: "15:30", Maghrib: "18:00", Isha: "23:55" };
 
@@ -24,4 +24,14 @@ test("recovers delayed ticks and prior-day iqama after midnight", () => {
   assert.equal(delayed[0].key, "2026-08-04|Dhuhr|athan");
   const midnight = dueEvents(times, { reminderPrayers: ["Isha"], prayerAlertEnabled: false, iqamaEnabled: true, iqamaMinutes: 10 }, new Date(2026, 7, 5, 0, 7), times);
   assert.equal(midnight[0].key, "2026-08-04|Isha|iqama|10");
+});
+
+test("azkar reminders fire after Fajr and Asr and skip finished sets", () => {
+  const cats = { morning: "M", evening: "E" };
+  assert.deepEqual(dueAzkarReminders(times, [], cats, new Date(2026, 7, 4, 5, 30)), []);
+  const morning = dueAzkarReminders(times, [], cats, new Date(2026, 7, 4, 6, 0));
+  assert.equal(morning[0].key, "2026-08-04|azkar|morning");
+  assert.deepEqual(dueAzkarReminders(times, ["M"], cats, new Date(2026, 7, 4, 6, 0)), []);
+  assert.deepEqual(dueAzkarReminders(times, [], cats, new Date(2026, 7, 4, 9, 0)), []);
+  assert.equal(dueAzkarReminders(times, ["M"], cats, new Date(2026, 7, 4, 16, 30))[0].slot, "evening");
 });

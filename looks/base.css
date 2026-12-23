@@ -1,0 +1,32 @@
+/* What every look shares: the 420x580 stage, resets, and the look picker. Each look styles everything else itself. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;width:420px;height:580px;overflow:hidden}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+html.tab,html.tab body{width:100%;height:100%}
+html.tab body{display:grid;place-items:center;background:#8d9096}
+#pop{position:relative;width:420px;height:580px;overflow:hidden;isolation:isolate}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+[lang=ar]{direction:rtl}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.zlooks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:6px 0 12px}
+.zlooks button{text-align:center;font-size:13px;font-weight:600;line-height:1.2}
+.zlooks i{display:block;height:62px;border-radius:11px;margin-bottom:6px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.14);background-size:cover}
+.zlooks [aria-pressed=true] i{box-shadow:0 0 0 3px var(--zb,#fff),0 0 0 6px currentColor}
+.zlooks [data-look=daylight] i{background:radial-gradient(circle at 68% 34%,#fff6dd 0 6px,transparent 7px),linear-gradient(#1c66b6,#4087cb 45%,#b6d9ee 62%,#2f6599 63%,#123b70)}
+.zlooks [data-look=flood] i{background:linear-gradient(#ffc9d8 0 24%,#ffe07a 0 40%,#ff935c 0 76%,#e3a6ef 0 86%,#9aa4f5 0)}
+.zlooks [data-look=line] i{background:radial-gradient(circle at 32% 48%,#fff 0 4px,#101318 4.5px 7px,transparent 7.5px),radial-gradient(circle at 32% 82%,#fff 0 4px,#101318 4.5px 7px,transparent 7.5px),linear-gradient(90deg,transparent 29%,#e2231a 0 35%,transparent 0) 0 100%/100% 74% no-repeat,linear-gradient(#101318 0 26%,#fff 0)}
+.zlooks [data-look=grove] i{background:radial-gradient(circle at 34% 44%,#ffb81f 0 4px,#ff6a52 4.5px 10px,transparent 10.5px),radial-gradient(circle at 68% 56%,#e0508f 0 3px,#ff9ec4 3.5px 8px,transparent 8.5px),linear-gradient(#d5e4ff 0 74%,#1f8f6b 0)}
+.zlooks [data-look=classic] i{background:linear-gradient(rgb(255 255 255/.85),rgb(255 255 255/.55)) 50% 24%/78% 26% no-repeat,linear-gradient(rgb(255 255 255/.8),rgb(255 255 255/.5)) 50% 78%/78% 40% no-repeat,linear-gradient(#bfe3f5,#cfeedd 60%,#9fcf7f)}
+/* the Android app: the look fills the screen */
+html.phone,html.phone body,html.phone #pop{width:100%;height:100%}
+.phone #pop{touch-action:manipulation;-webkit-user-select:none;user-select:none}.phone *{-webkit-tap-highlight-color:transparent}
+.phone .ib{width:44px;height:44px}
+/* Arabic interface: joined letters must not be spaced apart, and arrows point the other way */
+[dir=rtl] *{letter-spacing:0!important}
+[dir=rtl] :is([data-prev],[data-next],[data-close],[data-mo],[data-undo]) svg{transform:scaleX(-1)}
+[dir=rtl] :is(h1,h2,h3){line-height:1.3!important}
+.zmsg{font-size:13.5px;line-height:1.4;margin:0;padding:8px 0}
+.zbtn{font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
