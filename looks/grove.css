@@ -1,4 +1,4 @@
-#pop{--sky:#d5e4ff;--ink:#14224d;--soft:#46568a;--h1:#a9c8f5;--h2:#1f8f6b;--h3:#0f5f4c;--paper:#fff;--line:#dfe6f5;--btn:#14224d;--bi:#fff;font:500 15px/1.35 "Baloo B",system-ui,sans-serif;background:var(--sky);color:var(--ink);transition:background-color .8s}
+#pop{--own:"Baloo B",sans-serif;--ownw:600;--sky:#d5e4ff;--ink:#14224d;--soft:#46568a;--h1:#a9c8f5;--h2:#1f8f6b;--h3:#0f5f4c;--paper:#fff;--line:#dfe6f5;--btn:#14224d;--bi:#fff;font:500 15px/1.35 "Baloo B",system-ui,sans-serif;background:var(--sky);color:var(--ink);transition:background-color .8s}
 #pop.dusk{--sky:#ffc9bd;--ink:#4a1238;--soft:#7b3a62;--h1:#f39ab4;--h2:#5b3f9b;--h3:#37246f;--btn:#4a1238}
 #pop.night{--sky:#1a2256;--ink:#eef1ff;--soft:#aeb9ee;--h1:#2d3a86;--h2:#0f5a58;--h3:#093c42;--paper:#232c66;--line:#35407f;--btn:#ffd45e;--bi:#1a2256}
 :focus-visible{outline:3px solid currentColor;outline-offset:2px;border-radius:10px}

@@ -1,6 +1,11 @@
 Fonts bundled with Zakkir. Each is licensed under the SIL Open Font License, Version 1.1.
 
 Mona Sans: Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"
+Readex Pro: Copyright 2018 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro), with Reserved Font Name "RevReading Lexend"
+Amiri: Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).
+Cairo: Copyright 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo)
+Tajawal: Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
+Mada: Copyright 2015-2022 The Mada Project Authors (https://github.com/aliftype/mada), with Reserved Font Name "Source".
 Rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
 Overpass: Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass)
 Noto Sans Arabic: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)

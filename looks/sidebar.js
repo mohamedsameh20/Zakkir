@@ -24,8 +24,8 @@ Z.start(() => {
     }
     list.innerHTML = s.items.map((x, i) => {
       const ok = s.countOf(x) >= x.n;
-      if (i === s.idx) return `<div class="cur" data-tap>${x.pre ? `<small lang="ar">${Z.esc(x.pre)}</small>` : ""}<p lang="ar">${Z.esc(x.text)}</p>${x.note || x.source ? `<small lang="ar">${Z.esc(x.note || x.source)}</small>` : ""}</div>`;
-      return `<button class="it ${ok ? "ok" : ""}" data-i="${i}"><span class="n">${ok ? icon("check", 16, 2.8) : x.n > 1 ? "×" + x.n : ""}</span><p lang="ar">${Z.esc(x.text)}</p></button>`;
+      if (i === s.idx) return `<div class="cur" data-tap>${x.pre ? `<small lang="ar">${Z.esc(x.pre)}</small>` : ""}<p lang="ar" class="txt">${Z.esc(Z.plainText(x.text))}</p>${x.note || x.source ? `<small lang="ar">${Z.esc(x.note || x.source)}</small>` : ""}</div>`;
+      return `<button class="it ${ok ? "ok" : ""}" data-i="${i}"><span class="n">${ok ? icon("check", 16, 2.8) : x.n > 1 ? "×" + x.n : ""}</span><p lang="ar" class="txt">${Z.esc(Z.plainText(x.text))}</p></button>`;
     }).join("");
     if (scroll) { const e = $(".cur"); list.scrollTo({ top: e.offsetTop - list.offsetTop - 58, behavior: scroll === "now" || Z.reduced ? "auto" : "smooth" }); }
   }

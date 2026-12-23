@@ -31,7 +31,7 @@ function show(kind) {
   run.style.setProperty("--ink", DARKINK[s.id]);
   if (fin) { run.style.setProperty("--a", ramp(s.id, 1)); $("#lv").style.transform = "scaleY(0)"; $(".swatch").innerHTML = s.items.map((_, i) => `<i style="background:${ramp(s.id, pos(i))}"></i>`).join(""); const st = Z.status(); $("#fin h2").textContent = Z.t("Done."); $("#fin p").textContent = Z.t("{x}, {n} counts. {p} is in {t}.", { x: s.cat.title, n: s.taps, p: Z.name(st.next), t: Z.dur(st.left) }); $(".ti").textContent = ""; $(".r").textContent = ""; $("#fin .cta").style.cssText = `--a:${ramp(s.id, 1)}`; return; }
   if (show.id !== x.id || first) { show.id = x.id; const lv = $("#lv"); lv.classList.add("snap"); run.style.setProperty("--a", ramp(s.id, pos(s.idx))); run.style.setProperty("--b", ramp(s.id, pos(s.idx + 1))); lv.style.transform = "scaleY(0)"; lv.offsetWidth; lv.classList.remove("snap");
-    $(".pre").textContent = x.pre; $(".txt").textContent = x.text; $(".note").textContent = x.note || x.source; const b = $(".box"); b.scrollTop = 0; requestAnimationFrame(() => Z.fit(b.firstElementChild, 58, 19, b));
+    const b = $(".box"); Z.text(x, b, 58, 19);
     b.firstElementChild.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: Z.reduced ? 0 : 380, easing: "cubic-bezier(.25,1,.35,1)" }); }
   $("#lv").style.transform = `scaleY(${s.pct})`; $(".ti").textContent = s.cat.title; $(".r").textContent = `${s.idx + 1} / ${N}`;
   $(".big").textContent = x.n - s.count; $(".big").classList.toggle("l3", x.n - s.count > 99); $(".of").textContent = Z.t(x.n - s.count === 1 ? "more time" : "more times");

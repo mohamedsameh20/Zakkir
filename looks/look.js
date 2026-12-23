@@ -1,6 +1,6 @@
 // Sends the toolbar popup to the look the user chose. Classic is popup.html, untouched.
 (function (root) {
-  const PAGES = { daylight: "looks/daylight.html", flood: "looks/flood.html", line: "looks/line.html", grove: "looks/grove.html", classic: "popup.html" };
+  const PAGES = { ink: "looks/ink.html", daylight: "looks/daylight.html", flood: "looks/flood.html", line: "looks/line.html", grove: "looks/grove.html", classic: "popup.html" };
   root.ZakkirLooks = PAGES;
   const q = new URLSearchParams(location.search);
   if (q.has("pinned") || q.has("stay")) return; // a pinned Classic window, or settings opened from the new tab

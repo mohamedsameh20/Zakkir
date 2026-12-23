@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zakkir",
-  "version": "2.0",
+  "version": "2.1",
   "description": "Prayer times + Azkar (Hisn al-Muslim) in your toolbar.",
   "permissions": [
     "storage",
@@ -9,23 +9,21 @@
     "notifications",
     "geolocation"
   ],
-  "host_permissions": [
-    "https://api.aladhan.com/*",
-    "https://*.basemaps.cartocdn.com/*",
-    "https://*.tile.openstreetmap.org/*",
-    "https://nominatim.openstreetmap.org/*"
-  ],
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icon_16.png",
+      "32": "icon_32.png",
       "48": "icon_48.png",
+      "96": "icon_96.png",
       "128": "icon.png"
     }
   },
   "icons": {
     "16": "icon_16.png",
+    "32": "icon_32.png",
     "48": "icon_48.png",
+    "96": "icon_96.png",
     "128": "icon.png"
   },
   "background": {
@@ -43,34 +41,19 @@
       "data_collection_permissions": {
         "required": [
           "none"
+        ],
+        "optional": [
+          "locationInfo"
         ]
       }
     }
   },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "popup.html",
-        "azkar.json",
-        "map.html",
-        "vendor/leaflet.js",
-        "vendor/leaflet.css",
-        "vendor/marker-icon.png",
-        "vendor/marker-icon-2x.png",
-        "vendor/marker-shadow.png",
-        "icon_48.png",
-        "sounds/*"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
-    }
-  ],
   "sidebar_action": {
     "default_title": "Zakkir",
     "default_panel": "looks/sidebar.html",
     "default_icon": {
       "16": "icon_16.png",
+      "32": "icon_32.png",
       "48": "icon_48.png"
     },
     "open_at_install": false

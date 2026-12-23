@@ -9,3 +9,9 @@
 @font-face{font-family:"Schibsted";src:url(fonts/schibsted.latin.woff2) format("woff2");font-weight:400 800}
 @font-face{font-family:"Noto Naskh";src:url(fonts/noto-naskh.arabic.woff2) format("woff2");font-weight:400 700;unicode-range:U+0600-08FF,U+FB50-FEFF}
 @font-face{font-family:"Scheherazade New";src:url(../fonts/scheherazade-new.ttf) format("truetype")}
+@font-face{font-family:"Readex Pro";src:url(fonts/readex.latin.woff2) format("woff2");font-weight:160 700;unicode-range:U+0000-05FF,U+2000-2FFF}
+@font-face{font-family:"Readex Pro";src:url(fonts/readex.arabic.woff2) format("woff2");font-weight:160 700;unicode-range:U+0600-08FF}
+@font-face{font-family:"Amiri";src:url(../fonts/amiri.ttf) format("truetype")}
+@font-face{font-family:"Cairo";src:url(../fonts/cairo.ttf) format("truetype");font-weight:200 900}
+@font-face{font-family:"Tajawal";src:url(../fonts/tajawal.ttf) format("truetype")}
+@font-face{font-family:"Mada";src:url(../fonts/mada.ttf) format("truetype");font-weight:200 900}

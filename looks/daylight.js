@@ -82,7 +82,7 @@ function read(kind) {
   $(".rh b").textContent = s.cat.title; $(".rh span").textContent = Z.t("{d} of {n}", { d: s.idx + 1, n: s.items.length });
   if (fin) { const st = Z.status(); $(".fin h2").textContent = Z.t(s.id === "evening" ? "Night has settled in" : s.id === "morning" ? "It’s light out" : "All read"); $(".fin p").textContent = Z.t("{x} finished at {a}. {p} is in {t}.", { x: s.cat.title, a: Z.fmt(st.m), p: Z.name(st.next), t: Z.dur(st.left) }); }
   $(".cnt span").textContent = s.count; $(".cnt small").textContent = Z.t("of {n}", { n: x.n });
-  if (read.id !== x.id) { read.id = x.id; $(".pre").textContent = x.pre; $(".txt").textContent = x.text; $(".note").textContent = x.note || x.source; const b = $(".box"); b.scrollTop = 0; requestAnimationFrame(() => Z.fit(b.firstElementChild, 46, 21, b)); b.firstElementChild.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: Z.reduced ? 0 : 320, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+  if (read.id !== x.id) { read.id = x.id; const b = $(".box"); Z.text(x, b, 46, 21); b.firstElementChild.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: Z.reduced ? 0 : 320, easing: "cubic-bezier(.2,.8,.2,1)" }); }
   $("[data-prev]").disabled = !s.idx; $("[data-next]").disabled = s.idx === s.items.length - 1; kick();
 }
 function open(id) { S0 = Z.session(id).resume(); read.id = null; pop.classList.add("reading"); Z.shown("azkar"); read(); $(".tapzone").focus({ preventScroll: true }); }

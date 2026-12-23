@@ -50,6 +50,15 @@
   };
   /** The listed city at these coordinates, if there is one. */
   function at(lat, lng) { for (const country in DATA) for (const city in DATA[country][1]) { const p = DATA[country][1][city]; if (Math.abs(p[0] - lat) < 0.02 && Math.abs(p[1] - lng) < 0.02) return find(country, city); } return null; }
-  const api = { DATA, find, at };
+  /** Name of the closest listed city within 40 km, or "". Lets a detected position be named without asking a website. */
+  function near(lat, lng) {
+    let best = 40, name = "";
+    for (const country in DATA) for (const city in DATA[country][1]) {
+      const p = DATA[country][1][city], d = Math.hypot(p[0] - lat, (p[1] - lng) * Math.cos((lat * Math.PI) / 180)) * 111.2;
+      if (d < best) { best = d; name = city; }
+    }
+    return name;
+  }
+  const api = { DATA, find, at, near };
   if (typeof module === "object" && module.exports) module.exports = api; else root.ZakkirCities = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

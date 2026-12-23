@@ -1,5 +1,5 @@
 // Azkar Extension — Prayer Times + Azkar (Hisn al-Muslim)
-// Prayer times: api.aladhan.com (timingsByCity)
+// Prayer times: worked out on the device (looks/times.js)
 // Azkar:        bundled azkar.json (Hisn al-Muslim, nawafalqari/azkar-api)
 
 const notificationScheduler = globalThis.ZakkirNotifications;
@@ -192,7 +192,7 @@ const METHODS = [
 ];
 
 // Curated country → cities list for users who prefer choosing from a list
-// instead of entering coordinates. Names match what api.aladhan.com accepts.
+// instead of entering coordinates. Names match looks/cities.js.
 const COUNTRY_CITIES = {
   "Saudi Arabia": ["Mecca","Medina","Riyadh","Jeddah","Dammam","Khobar","Taif","Tabuk","Abha","Khamis Mushait","Jubail","Yanbu","Hail","Buraydah","Najran"],
   "Egypt": ["Cairo","Alexandria","Giza","Mansoura","Tanta","Asyut","Luxor","Aswan","Port Said","Suez","Ismailia","Hurghada","Sharm El Sheikh","Damietta","Zagazig"],
@@ -356,6 +356,7 @@ function nextPrayer() {
 }
 
 // ---------- data ----------
+const escText = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 async function loadAzkar() {
   if (AZKAR_DATA) return;
   const url = globalThis.chrome?.runtime?.getURL ? chrome.runtime.getURL("azkar.json") : "azkar.json";
@@ -363,12 +364,6 @@ async function loadAzkar() {
   AZKAR_DATA = await r.json();
   CATS = Object.keys(AZKAR_DATA);
   if (!CATS.includes(state.category)) state.category = CATS[0];
-}
-
-function ddmmyyyy() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
 }
 
 async function loadPrayers(force = false) {
@@ -383,7 +378,7 @@ async function loadPrayers(force = false) {
     hijri = cache.hijri;
     return;
   }
-  // Worked out on the device; the network is only for cities we have no coordinates for.
+  // Worked out on the device; the city list covers every city on offer.
   const place = ZakkirTimes.place(state);
   if (place) {
     const { Sunrise, ...timings } = ZakkirTimes.timings(place, state.method, state.asrFactor || 1);
@@ -394,32 +389,7 @@ async function loadPrayers(force = false) {
     lastErr = null;
     return;
   }
-  try {
-    let url;
-    if (useCoords) {
-      url = `https://api.aladhan.com/v1/timings/${ddmmyyyy()}?latitude=${state.lat}&longitude=${state.lng}&method=${state.method}`;
-    } else {
-      url = `https://api.aladhan.com/v1/timingsByCity/${ddmmyyyy()}?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=${state.method}`;
-    }
-    const r = await fetch(url);
-    const j = await r.json();
-    if (!j?.data?.timings) throw new Error("Bad response");
-    const t = j.data.timings;
-    prayers = { Fajr: t.Fajr, Dhuhr: t.Dhuhr, Asr: t.Asr, Maghrib: t.Maghrib, Isha: t.Isha };
-    const h = j.data.date.hijri;
-    hijri = `${h.day} ${h.month.en} ${h.year} AH`;
-    state.prayerCache = {
-      date: today, city: state.city, country: state.country,
-      lat: state.lat, lng: state.lng, method: state.method,
-      timings: prayers, hijri,
-    };
-    storage.set({ prayerCache: state.prayerCache });
-    lastErr = null;
-  } catch (e) {
-    lastErr = useCoords
-      ? "Failed to load prayer times. Check your connection."
-      : "Failed to load prayer times. Check city/country.";
-  }
+  lastErr = `We don't know where ${state.city} is. Choose the nearest city in Settings.`;
 }
 
 function nudgeBackground() {
@@ -458,7 +428,7 @@ const IS_PINNED = (() => {
 
 // ---------- views ----------
 function headerHTML() {
-  return `${state.lookInvite ? `<div class="look-invite"><span>4 new looks</span><button type="button" data-look-see>See them</button><button type="button" data-look-dismiss aria-label="Dismiss">×</button></div>` : ""}
+  return `${state.lookInvite ? `<div class="look-invite"><span>5 new looks</span><button type="button" data-look-see>See them</button><button type="button" data-look-dismiss aria-label="Dismiss">×</button></div>` : ""}
     <div class="icons">
       <button class="icon-btn" id="pinBtn" title="${IS_PINNED ? "Close pinned window" : "Pin (keep open)"}">${IS_PINNED ? icon.unpin : icon.pin}</button>
       <button class="icon-btn" data-go="schedule" title="Monthly schedule">${icon.cal}</button>
@@ -922,7 +892,7 @@ function locationCardHTML() {
   const srcLabel = { gps: "via GPS", map: "via map", city: "via city", manual: "via manual" }[src] || "";
   const resolved = state.useCoords && state.lat != null
     ? (state.locationName
-        ? `${state.locationName}`
+        ? escText(state.locationName)
         : `${Number(state.lat).toFixed(3)}, ${Number(state.lng).toFixed(3)}`)
     : `${state.city}, ${state.country}`;
   const detectedAt = state.locationDetectedAt
@@ -1021,16 +991,10 @@ function wireLocation() {
       state.lat = +pos.coords.latitude.toFixed(5);
       state.lng = +pos.coords.longitude.toFixed(5);
       state.useCoords = true;
-      state.locationName = "";
+      state.locationName = ZakkirCities.near(state.lat, state.lng);
       state.locationSource = "gps";
       state.locationTab = "gps";
       state.locationDetectedAt = Date.now();
-      try {
-        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${state.lat}&lon=${state.lng}&zoom=10`);
-        const j = await r.json();
-        const a = j.address || {};
-        state.locationName = a.city || a.town || a.village || a.state || "";
-      } catch {}
       storage.set({
         lat: state.lat, lng: state.lng, useCoords: true,
         locationName: state.locationName,
@@ -1064,13 +1028,6 @@ function wireLocation() {
 
 // ---------- Monthly schedule ----------
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-
-// Aladhan calendar endpoint returns times like "04:23 (EET)" — strip suffix.
-function cleanTime(s) {
-  if (!s) return "00:00";
-  const m = String(s).match(/^(\d{1,2}):(\d{2})/);
-  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : s;
-}
 
 
 function currentScheduleYM() {
@@ -1108,7 +1065,6 @@ function hijriEventName(hMonthNum, hDay) {
 }
 
 let _scheduleData = null;     // { ym, key, days: [{g, h, timings}], loading, error }
-let _scheduleLoadingKey = null;
 
 const HIJRI_MONTHS_AR = ["مُحَرَّم", "صَفَر", "رَبيع الأوّل", "رَبيع الثاني", "جُمادى الأولى", "جُمادى الآخرة", "رَجَب", "شَعْبان", "رَمَضان", "شَوّال", "ذوالقعدة", "ذوالحجة"];
 function offlineMonth(ym, place) {
@@ -1131,63 +1087,8 @@ async function fetchMonth(ym) {
     if (state.view === "schedule") Promise.resolve().then(() => { if (state.view === "schedule") patchSchedule(); });
     return;
   }
-  const cached = state.scheduleCache?.[key];
-  const fresh = cached && (Date.now() - (cached.fetchedAt || 0) < 24 * 3600 * 1000);
-  if (cached) {
-    _scheduleData = { ym, key, days: cached.days, error: null, loading: !fresh };
-  } else {
-    _scheduleData = { ym, key, days: null, error: null, loading: true };
-  }
-  // Always reflect the new _scheduleData in the DOM on the next tick, so
-  // a cache hit (fresh or stale) doesn't leave a stale "Loading…" body
-  // when fetchMonth is called after the initial render.
-  if (state.view === "schedule") {
-    Promise.resolve().then(() => { if (state.view === "schedule") patchSchedule(); });
-  }
-  if (fresh) return;
-  if (_scheduleLoadingKey === key) return;
-  _scheduleLoadingKey = key;
-  try {
-    const [y, m] = ym.split("-").map(Number);
-    const useCoords = state.useCoords && state.lat != null && state.lng != null;
-    const url = useCoords
-      ? `https://api.aladhan.com/v1/calendar/${y}/${m}?latitude=${state.lat}&longitude=${state.lng}&method=${state.method}`
-      : `https://api.aladhan.com/v1/calendarByCity/${y}/${m}?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=${state.method}`;
-    const r = await fetch(url);
-    const j = await r.json();
-    if (!Array.isArray(j?.data)) throw new Error("bad response");
-    const days = j.data.map((d) => {
-      const hj = d.date?.hijri;
-      return {
-        g: d.date?.gregorian?.day || "",
-        weekday: d.date?.gregorian?.weekday?.en || "",
-        h: hj ? `${hj.day} ${hj.month.en}` : "",
-        hDay: hj?.day || "",
-        hMonth: hj?.month?.en || "",
-        hMonthAr: hj?.month?.ar || "",
-        hMonthNum: hj?.month?.number || null,
-        hYear: hj?.year || "",
-        timings: {
-          Fajr: cleanTime(d.timings.Fajr),
-          Dhuhr: cleanTime(d.timings.Dhuhr),
-          Asr: cleanTime(d.timings.Asr),
-          Maghrib: cleanTime(d.timings.Maghrib),
-          Isha: cleanTime(d.timings.Isha),
-        },
-      };
-    });
-    const entry = { days, fetchedAt: Date.now() };
-    state.scheduleCache = { ...(state.scheduleCache || {}), [key]: entry };
-    storage.set({ scheduleCache: state.scheduleCache });
-    _scheduleData = { ym, key, days, error: null, loading: false };
-  } catch (e) {
-    if (_scheduleData) _scheduleData.error = "Failed to load schedule. Check your connection.";
-    if (_scheduleData) _scheduleData.loading = false;
-    if (!_scheduleData?.days) _scheduleData = { ym, key, days: null, error: "Failed to load schedule.", loading: false };
-  } finally {
-    _scheduleLoadingKey = null;
-    if (state.view === "schedule") patchSchedule();
-  }
+  _scheduleData = { ym, key, days: null, error: `We don't know where ${state.city} is. Choose the nearest city in Settings.`, loading: false };
+  if (state.view === "schedule") Promise.resolve().then(() => { if (state.view === "schedule") patchSchedule(); });
 }
 
 function scheduleHeaderHTML() {
@@ -1291,7 +1192,7 @@ function scheduleBodyHTML() {
 function scheduleFooterHTML() {
   const useCoords = state.useCoords && state.lat != null && state.lng != null;
   const where = useCoords
-    ? (state.locationName || `${Number(state.lat).toFixed(2)}, ${Number(state.lng).toFixed(2)}`)
+    ? (escText(state.locationName) || `${Number(state.lat).toFixed(2)}, ${Number(state.lng).toFixed(2)}`)
     : `${state.city}, ${state.country}`;
   const methodName = (METHODS.find(([v]) => v === state.method) || [, `Method ${state.method}`])[1];
   return `
@@ -1382,7 +1283,7 @@ function themeCardsHTML(themes) {
     </button>`).join("");
 }
 
-const LOOKS = [["daylight", "Daylight"], ["flood", "Flood"], ["line", "Line"], ["grove", "Grove"], ["classic", "Classic"]];
+const LOOKS = [["ink", "Ink"], ["daylight", "Daylight"], ["flood", "Flood"], ["line", "Line"], ["grove", "Grove"], ["classic", "Classic"]];
 function lookCardHTML() {
   return `<div class="settings-card"><div class="settings-card-title">Look</div><div class="look-grid">${LOOKS.map(([id, label]) => `<button type="button" class="look-card" data-look="${id}" aria-pressed="${id === "classic"}"><i></i><span>${label}</span></button>`).join("")}</div><p class="look-note">Your settings and progress stay the same. Come back to Classic any time from Settings, under Look.</p></div>`;
 }

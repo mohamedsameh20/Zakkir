@@ -31,10 +31,6 @@ const DEFAULTS = {
 };
 
 function todayKey(date = new Date()) { return notificationScheduler.localDateKey(date); }
-function ddmmyyyy(date = new Date()) {
-  const d = date, p = (n) => String(n).padStart(2, "0");
-  return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`;
-}
 function toMin(s) { const [h, m] = s.split(":").map(Number); return h * 60 + m; }
 
 function getState() {
@@ -50,7 +46,7 @@ function getState() {
 }
 
 // ---------- looks and toolbar icon ----------
-const LOOK_PAGES = { daylight: "looks/daylight.html", flood: "looks/flood.html", line: "looks/line.html", grove: "looks/grove.html", classic: "popup.html" };
+const LOOK_PAGES = { ink: "looks/ink.html", daylight: "looks/daylight.html", flood: "looks/flood.html", line: "looks/line.html", grove: "looks/grove.html", classic: "popup.html" };
 const usesLiveIcon = (state) => state.liveIcon ?? (!!state.look && state.look !== "classic");
 
 function applyLook(look) {
@@ -91,7 +87,7 @@ function drawIcon(size, left, done, ink) {
 }
 
 async function updateIcon(state, left, done) {
-  if (!usesLiveIcon(state)) { chrome.action.setIcon({ path: { 16: "icon_16.png", 48: "icon_48.png", 128: "icon.png" } }); return; }
+  if (!usesLiveIcon(state)) { chrome.action.setIcon({ path: { 16: "icon_16.png", 32: "icon_32.png", 48: "icon_48.png", 128: "icon.png" } }); return; }
   await loadIconFont();
   const ink = await toolbarInk(), imageData = {};
   for (const s of [16, 32, 64]) imageData[s] = drawIcon(s, left, done, ink).getContext("2d").getImageData(0, 0, s, s);
@@ -141,35 +137,7 @@ async function ensurePrayers(state, date = new Date()) {
     : (c.city === state.city && c.country === state.country));
   if (c && sameLoc && c.method === state.method) return c.timings;
 
-  let url;
-  if (state.useCoords && state.lat != null && state.lng != null) {
-    url = `https://api.aladhan.com/v1/timings/${ddmmyyyy(date)}?latitude=${state.lat}&longitude=${state.lng}&method=${state.method || 5}`;
-  } else {
-    url = `https://api.aladhan.com/v1/timingsByCity/${ddmmyyyy(date)}?city=${encodeURIComponent(state.city || "Cairo")}&country=${encodeURIComponent(state.country || "Egypt")}&method=${state.method || 5}`;
-  }
-  try {
-    const r = await fetch(url);
-    const j = await r.json();
-    if (!j?.data?.timings) throw new Error("bad");
-    const t = j.data.timings;
-    const prayers = { Fajr: t.Fajr, Dhuhr: t.Dhuhr, Asr: t.Asr, Maghrib: t.Maghrib, Isha: t.Isha };
-    const h = j.data.date.hijri;
-    const hijri = `${h.day} ${h.month.en} ${h.year} AH`;
-    const cache = {
-      date: dateKey, city: state.city, country: state.country,
-      lat: state.lat, lng: state.lng, method: state.method,
-      timings: prayers, hijri,
-    };
-    const cacheKey = dateKey === currentDate ? "prayerCache" : "previousPrayerCache";
-    const patch = { [cacheKey]: cache };
-    if (cacheKey === "prayerCache" && state.prayerCache?.date && state.prayerCache.date !== dateKey) {
-      patch.previousPrayerCache = state.prayerCache;
-    }
-    await chrome.storage.local.set(patch);
-    return prayers;
-  } catch (e) {
-    return c?.timings || null;
-  }
+  return null; // not a city we know; the popup asks for the nearest one
 }
 
 function isPrayerEnabled(reminderPrayers, prayerName) {

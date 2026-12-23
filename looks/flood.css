@@ -1,4 +1,4 @@
-#pop{font:500 15px/1.35 Rubik,system-ui,sans-serif;background:var(--a);color:var(--ink);--ease:cubic-bezier(.25,1,.35,1)}
+#pop{--own:Rubik,sans-serif;--ownw:600;font:500 15px/1.35 Rubik,system-ui,sans-serif;background:var(--a);color:var(--ink);--ease:cubic-bezier(.25,1,.35,1)}
 button:focus-visible,[tabindex]:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid currentColor;outline-offset:-5px;border-radius:12px}
 /* the day: five bands, each as tall as the time it covers */
 #day{position:absolute;inset:0;display:flex;flex-direction:column}
