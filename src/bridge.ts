@@ -10,7 +10,8 @@ export type WebMessage =
   | { type: "schedule-notifications"; times: Json; settings: Json }
   | { type: "theme-color"; bg?: string; isDark?: boolean }
   | { type: "haptic"; kind: "light" | "selection" | "success" }
-  | { type: "view-change"; view: string };
+  | { type: "view-change"; view: string }
+  | { type: "set-look"; look: string };
 
 /** Messages the shell delivers to the page through ZakkirNative.receive(). */
 export type NativeMessage =
@@ -52,6 +53,8 @@ export function parseWebMessage(raw: string): WebMessage | null {
     }
     case "view-change":
       return typeof message.view === "string" ? { type: "view-change", view: message.view } : null;
+    case "set-look":
+      return typeof message.look === "string" ? { type: "set-look", look: message.look } : null;
     default:
       return null;
   }

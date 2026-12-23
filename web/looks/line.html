@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zakkir</title>
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="line.css">
+<script src="look.js"></script>
+</head>
+<body>
+<main id="pop">
+  <header class="board"><button class="d" data-open="table"></button><div class="tools"><button class="ib" data-side aria-label="Open the sidebar" title="Open the sidebar"></button><button class="ib" data-open="lines" aria-label="All azkar"></button><button class="ib" data-open="table" aria-label="Timetable"></button><button class="ib" data-open="set" aria-label="Settings"></button></div><h1></h1><div class="in num"></div></header>
+  <button class="notice" data-open="table" hidden></button>
+  <div id="line"><div id="map"></div></div>
+  <section class="view" id="ride"><div class="vh"><button class="ib" data-close aria-label="Back"></button><h2></h2><span class="num"></span><button class="ib" data-side aria-label="Open the sidebar" title="Open the sidebar"></button></div><div class="strip"><svg></svg></div>
+    <div class="tz" data-tap><div class="box"><div lang="ar"><div class="pre"></div><div class="txt"></div></div></div><div class="note" lang="ar"></div></div>
+    <div class="ft"><button data-prev aria-label="Previous"></button><button class="c num" data-tap><span></span><small></small><i></i></button><button data-next aria-label="Next"></button></div>
+    <div class="end"><h3></h3><p></p><button data-close data-t>Back to the line</button><button data-again data-t>Read again</button></div></section>
+  <section class="view" id="table"><div class="vh"><button class="ib" data-close aria-label="Back"></button><h2></h2><div class="mv"><button class="ib" data-mo="-1" aria-label="Previous month"></button><button class="ib" data-mo="1" aria-label="Next month"></button></div></div><div class="tr th"></div><div class="tt num"></div><div class="key"></div></section>
+  <section class="view" id="lines"><div class="vh"><button class="ib" data-close aria-label="Back"></button><h2 data-t>All azkar</h2></div><div class="tt" style="padding:0"></div></section>
+  <section class="view" id="set"><div class="vh"><button class="ib" data-close aria-label="Back"></button><h2 data-t>Settings</h2></div><div></div></section>
+</main>
+<script src="cities.js"></script><script src="times.js"></script><script src="core.js"></script><script src="line.js"></script>
+</body>
+</html>

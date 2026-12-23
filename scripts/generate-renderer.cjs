@@ -47,7 +47,40 @@ const data = `
   window.__ZAKKIR_SOUNDS__ = ${JSON.stringify(soundsObj)};
 `;
 
+const looksDir = path.join(web, "looks");
+const read = (file) => fs.readFileSync(path.join(looksDir, file), "utf8");
+const safe = (code) => code.replace(/<\/script/gi, "<\\/script");
+// Offline prayer times, used by Classic and by the looks.
+const timesJs = `${read("cities.js")}\n${read("times.js")}`;
+
 const mobileCss = fs.readFileSync(path.join(web, "mobile.css"), "utf8");
 
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=3,user-scalable=yes"/><style>${fonts}${css}${mobileCss}</style></head><body><div id="app"><div class="boot">Loading...</div></div><script>${scheduler.replace(/<\/script/gi, "<\\/script")}</script><script>${data}</script><script>${bridge}</script><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=3,user-scalable=yes"/><style>${fonts}${css}${mobileCss}</style></head><body><div id="app"><div class="boot">Loading...</div></div><script>${scheduler.replace(/<\/script/gi, "<\\/script")}</script><script>${data}</script><script>${bridge}</script><script>${safe(timesJs)}</script><script>${safe(js)}</script></body></html>`;
+
+// ---------- the other looks ----------
+// Each is its own page, so opening one never parses the others or Classic. The
+// azkar text and sounds are the same for all, so they are stored once and put in
+// by App.tsx when a look is opened.
+const AR = "U+0600-08FF,U+FB50-FEFF", LAT = "U+0000-05FF,U+2000-2FFF";
+const LOOK_FONTS = {
+  daylight: [["Mona Sans", "mona-sans.latin.woff2", "200 900", LAT, "75% 125%"], ["Noto Sans Arabic", "noto-sans-arabic.arabic.woff2", "300 800", AR], ["Scheherazade New", "scheherazade-new.ttf"]],
+  flood: [["Rubik", "rubik.latin.woff2", "300 900", LAT], ["Rubik", "rubik.arabic.woff2", "300 900", AR]],
+  line: [["Overpass", "overpass.latin.woff2", "300 900", LAT], ["Noto Sans Arabic", "noto-sans-arabic.arabic.woff2", "300 800", AR]],
+  grove: [["Baloo B", "baloo-bhaijaan.latin.woff2", "400 800", LAT], ["Baloo B", "baloo-bhaijaan.arabic.woff2", "400 800", AR]],
+};
+const face = ([family, file, weight, range, stretch]) => {
+  const data = fs.readFileSync(path.join(web, "fonts", file)).toString("base64"), woff2 = file.endsWith("woff2");
+  return `@font-face{font-family:"${family}";src:url(data:font/${woff2 ? "woff2" : "ttf"};base64,${data}) format("${woff2 ? "woff2" : "truetype"}");${weight ? `font-weight:${weight};` : ""}${stretch ? `font-stretch:${stretch};` : ""}${range ? `unicode-range:${range};` : ""}}`;
+};
+const lookHtml = {};
+for (const [look, faces] of Object.entries(LOOK_FONTS)) {
+  const body = /<body>([\s\S]*?)<script/.exec(read(`${look}.html`))[1];
+  const scripts = [bridge, "/*SHARED*/", read("strings.js"), timesJs, read("core.js"), look === "daylight" ? read("sky.js") : "", read(`${look}.js`)].filter(Boolean);
+  lookHtml[look] = `<!doctype html><html lang="en" class="phone"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><style>${faces.map(face).join("")}${read("base.css")}${read(`${look}.css`)}</style></head><body>${body}${scripts.map((s) => `<script>${safe(s)}</script>`).join("")}</body></html>`;
+}
+const shared = safe(data.replace("document.documentElement.classList.add('zakkir-mobile');", ""));
 fs.writeFileSync(path.join(root, "renderer.generated.ts"), `export const rendererHtml = ${JSON.stringify(html)};\n`);
+fs.writeFileSync(path.join(root, "looks.generated.ts"), `/** The other looks. sharedData replaces the SHARED marker when one is opened. */
+export const lookHtml: Record<string, string> = ${JSON.stringify(lookHtml)};
+export const sharedData = ${JSON.stringify(shared)};
+`);

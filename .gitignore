@@ -11,6 +11,7 @@ google-services.json
 # Generated from web/ by scripts/ on every build.
 assets/sounds/
 renderer.generated.ts
+looks.generated.ts
 
 # Local screenshots, videos and old APKs (kept on disk, out of git).
 media/

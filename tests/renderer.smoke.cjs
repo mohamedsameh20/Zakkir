@@ -327,7 +327,7 @@ setTimeout(async () => {
     checks.saved = __smoke.messages.some((m) => m.type === "save-settings" && m.patch && m.patch.locationSet === true);
     document.querySelector("#welcomeContinue").click();
     await wait(100);
-    checks.home = Boolean(document.querySelector(".home-view"));
+    checks.look = __smoke.messages.find((message) => message.type === "set-look")?.look;
   } catch (e) {
     __smoke.errors.push("harness: " + e.message);
   }
@@ -350,7 +350,7 @@ test("first launch asks for a location before showing prayer times", (t) => {
   assert.equal(checks.shownLocation, "Not chosen yet");
   assert.equal(checks.continueEnabled, true, "picking a city unlocks Continue");
   assert.equal(checks.saved, true, "the choice is persisted");
-  assert.equal(checks.home, true);
+  assert.equal(checks.look, "daylight", "Continue opens the Daylight look");
 });
 
 const DIGITS_TAIL = `<script>

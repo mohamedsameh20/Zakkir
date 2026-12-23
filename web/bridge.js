@@ -39,6 +39,8 @@
     },
     haptic: function (kind) { post({ type: "haptic", kind: kind || "light" }); },
     themeColor: function (bg, isDark) { post({ type: "theme-color", bg: bg, isDark: isDark }); },
+    // Opens another look (or this one again, after a language change).
+    setLook: function (look) { post({ type: "set-look", look: look }); },
     viewChanged: function (view) { post({ type: "view-change", view: view }); },
 
     receive: function (message) {

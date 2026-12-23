@@ -5,9 +5,11 @@ import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AppState, BackHandler, I18nManager, LogBox, Platform, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, View } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
+import { lookHtml, sharedData } from "./looks.generated";
 import { rendererHtml } from "./renderer.generated";
 import { deliverScript, parseWebMessage } from "./src/bridge.ts";
 import { ensureChannels, scheduleNotifications } from "./src/notifications/schedule.ts";
+import { serialize } from "./src/notifications/serialize.ts";
 
 // Hide the known Expo Go-only warning ("push notifications removed in SDK 53")
 // so LogBox banners don't cover the UI in screenshots. Real dev/prod builds
@@ -31,6 +33,18 @@ const SCHEDULE_KEY = "zakkir.mobile.notification-schedule";
 // denies geolocation to documents loaded with an empty baseUrl.
 const RENDERER_BASE_URL = "https://zakkir.local/";
 
+/** The page for a look. Anything unknown is Classic. */
+const pageFor = (look: string) => (lookHtml[look] ? lookHtml[look].replace("/*SHARED*/", () => sharedData) : rendererHtml);
+
+// One at a time: two saves in a row would otherwise both read the old settings
+// and the second would undo the first.
+const saveSettings = serialize(async (patch: Record<string, unknown>) => {
+  let current = {};
+  try { current = JSON.parse((await AsyncStorage.getItem(SETTINGS_KEY)) || "{}"); }
+  catch { await AsyncStorage.removeItem(SETTINGS_KEY); }
+  await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...current, ...patch }));
+});
+
 function getDeviceLanguage(): string {
   try {
     const c = I18nManager.getConstants() as Record<string, unknown>;
@@ -46,13 +60,20 @@ function getDeviceLanguage(): string {
 
 export default function App() {
   const webView = useRef<WebView>(null);
-  const rendererVersion = useMemo(() => Date.now(), [rendererHtml]);
+  // Which look is open, and a counter that reloads the page when it changes.
+  const [page, setPage] = useState<{ look: string; version: number } | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(SETTINGS_KEY)
+      .then((raw) => String(JSON.parse(raw || "{}").look || "classic"))
+      .catch(() => "classic")
+      .then((look) => setPage({ look, version: Date.now() }));
+  }, []);
   // The HTML is injected rather than served, but it still needs a real origin:
   // Chromium treats a document loaded with an empty baseUrl as opaque and
   // silently denies geolocation to it, which breaks the "Detect" button. Any
   // stable https origin is enough, and nothing is ever fetched from it because
   // onShouldStartLoadWithRequest blocks navigation.
-  const source = useMemo(() => ({ html: rendererHtml, baseUrl: RENDERER_BASE_URL }), [rendererHtml]);
+  const source = useMemo(() => ({ html: pageFor(page?.look || "classic"), baseUrl: RENDERER_BASE_URL }), [page, rendererHtml, lookHtml]);
   const topInset = Platform.OS === "android" ? NativeStatusBar.currentHeight || 0 : 0;
   const [themeBg, setThemeBg] = useState<string>("#f4f4f6");
   const [isDarkTheme, setIsDarkTheme] = useState<boolean>(false);
@@ -109,12 +130,14 @@ export default function App() {
           break;
         }
         case "save-settings": {
-          let current = {};
-          try { current = JSON.parse((await AsyncStorage.getItem(SETTINGS_KEY)) || "{}"); }
-          catch { await AsyncStorage.removeItem(SETTINGS_KEY); }
-          await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...current, ...message.patch }));
+          await saveSettings(message.patch);
           break;
         }
+        case "set-look":
+          await saveSettings({ look: message.look, lookInvite: false, view: "home" });
+          setCurrentView("home");
+          setPage({ look: message.look, version: Date.now() });
+          break;
         case "theme-color":
           if (message.bg) setThemeBg(message.bg);
           if (message.isDark !== undefined) setIsDarkTheme(message.isDark);
@@ -147,8 +170,8 @@ export default function App() {
       <StatusBar style={isDarkTheme ? "light" : "dark"} animated />
       <View style={{ height: topInset, backgroundColor: themeBg }} />
       <SafeAreaView style={[styles.safe, { backgroundColor: themeBg }]}>
-        <WebView
-          key={rendererVersion}
+        {page && <WebView
+          key={page.version}
           ref={webView}
           source={source}
           originWhitelist={["*"]}
@@ -167,7 +190,7 @@ export default function App() {
           }
           setSupportMultipleWindows={false}
           style={[styles.webview, { backgroundColor: themeBg }]}
-        />
+        />}
       </SafeAreaView>
     </View>
   );

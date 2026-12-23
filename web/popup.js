@@ -55,6 +55,12 @@ const DEFAULTS = {
   prayerCollapsed: false,
   azkarNavigation: "buttons-and-swipe",
   language: "",
+  // This page is the "Classic" look; the others live in web/looks
+  look: "",
+  lookInvite: true,
+  asrFactor: 1,
+  hijriAdjust: 0,
+  azkarHistory: {},
 };
 
 function migrateNotificationSettings(data) {
@@ -825,12 +831,12 @@ async function loadAzkar() {
 // rolling window of whole days keyed by date, fetched a month at a time from
 // the Aladhan calendar endpoint (~2.8 KB per month), so prayer times and
 // notifications keep working offline across day and month boundaries.
-const OFFLINE_CACHE_VERSION = 2;
+const OFFLINE_CACHE_VERSION = 3; // 3: worked out on the device
 const OFFLINE_CACHE_DAYS_AHEAD = 60;
 const OFFLINE_CACHE_DAYS_BEHIND = 2;
 
 function offlineCacheLocationKey() {
-  return `${OFFLINE_CACHE_VERSION}|${(+state.lat).toFixed(4)}|${(+state.lng).toFixed(4)}|${state.method}`;
+  return `${OFFLINE_CACHE_VERSION}|${(+state.lat).toFixed(4)}|${(+state.lng).toFixed(4)}|${state.method}|${state.asrFactor || 1}|${state.hijriAdjust || 0}`;
 }
 
 function dateKeyFor(date) {
@@ -863,73 +869,26 @@ function offlineCacheCoversWindow() {
   return Boolean(offlineCacheEntry(todayKey()) && offlineCacheEntry(dateKeyOffset(OFFLINE_CACHE_DAYS_AHEAD)));
 }
 
-/**
- * Fetch whole months from the Aladhan calendar endpoint and merge them into the
- * offline cache. Covers today through OFFLINE_CACHE_DAYS_AHEAD, which spans a
- * month boundary, so up to three calendar requests may run.
- */
-async function refreshOfflinePrayerCache({ signal } = {}) {
-  const key = offlineCacheLocationKey();
-  const latR = +state.lat.toFixed(4);
-  const lngR = +state.lng.toFixed(4);
-
-  const months = new Set();
+const HIJRI_MONTHS_AR = ["مُحَرَّم", "صَفَر", "رَبيع الأوّل", "رَبيع الثاني", "جُمادى الأولى", "جُمادى الآخرة", "رَجَب", "شَعْبان", "رَمَضان", "شَوّال", "ذوالقعدة", "ذوالحجة"];
+/** Where the user is, with the city's own time zone when it is one we list. */
+function prayerPlace() {
+  const lat = +state.lat, lng = +state.lng;
+  return ZakkirCities.at(lat, lng) || { lat, lng, tz: ZakkirTimes.deviceTz() };
+}
+/** One day worked out on the device: times and Hijri date. */
+function offlineDay(date) {
+  const { Sunrise, ...timings } = ZakkirTimes.timings(prayerPlace(), state.method, state.asrFactor || 1, date);
+  const hj = ZakkirTimes.hijri(ZakkirTimes.localDay(date), state.hijriAdjust || 0);
+  return { timings, hj, hijri: { en: `${hj.d} ${hj.name} ${hj.y} AH`, ar: `${hj.d} ${HIJRI_MONTHS_AR[hj.m - 1]} ${hj.y} هـ` } };
+}
+/** Fill the rolling window, today through OFFLINE_CACHE_DAYS_AHEAD. Needs no network. */
+async function refreshOfflinePrayerCache() {
+  const days = {};
   for (let offset = -OFFLINE_CACHE_DAYS_BEHIND; offset <= OFFLINE_CACHE_DAYS_AHEAD; offset += 1) {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() + offset);
-    months.add(`${d.getFullYear()}-${d.getMonth() + 1}`);
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset);
+    const { timings, hijri } = offlineDay(d); days[dateKeyFor(d)] = { timings, hijri };
   }
-
-  const existing = offlineCacheDays() || {};
-  const merged = { ...existing };
-  let added = 0;
-  let lastError = null;
-
-  for (const ym of months) {
-    const [year, month] = ym.split("-").map(Number);
-    const url = `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${latR}&longitude=${lngR}&method=${state.method}`;
-    try {
-      const response = await fetch(url, signal ? { signal } : undefined);
-      const json = await response.json();
-      if (!Array.isArray(json?.data)) throw new Error("bad calendar response");
-      for (const day of json.data) {
-        const gregorian = day?.date?.gregorian?.date; // DD-MM-YYYY
-        if (!gregorian) continue;
-        const [dd, mm, yyyy] = gregorian.split("-");
-        const hj = day?.date?.hijri;
-        merged[`${yyyy}-${mm}-${dd}`] = {
-          timings: {
-            Fajr: cleanTime(day.timings?.Fajr),
-            Dhuhr: cleanTime(day.timings?.Dhuhr),
-            Asr: cleanTime(day.timings?.Asr),
-            Maghrib: cleanTime(day.timings?.Maghrib),
-            Isha: cleanTime(day.timings?.Isha),
-          },
-          hijri: hj
-            ? { en: `${hj.day} ${hj.month.en} ${hj.year} AH`, ar: `${hj.day} ${hj.month.ar} ${hj.year} هـ` }
-            : null,
-        };
-        added += 1;
-      }
-    } catch (e) {
-      // Keep what we have; a single month failing (offline, 429, etc.)
-      // must not discard the other months we already fetched.
-      if (e?.name === "AbortError") throw e;
-      lastError = e;
-    }
-  }
-
-  if (!added) throw lastError || new Error("calendar returned no days");
-
-  // Drop days that fell out of the window so storage cannot grow without bound.
-  const floor = dateKeyOffset(-OFFLINE_CACHE_DAYS_BEHIND);
-  const pruned = {};
-  for (const [dateKey, value] of Object.entries(merged)) {
-    if (dateKey >= floor) pruned[dateKey] = value;
-  }
-
-  state.offlinePrayerCache = { key, days: pruned, fetchedAt: Date.now() };
+  state.offlinePrayerCache = { key: offlineCacheLocationKey(), days, fetchedAt: Date.now() };
   storage.set({ offlinePrayerCache: state.offlinePrayerCache });
 }
 
@@ -1108,7 +1067,8 @@ function syncReminders() {
     for (let offset = 0; offset <= OFFLINE_CACHE_DAYS_AHEAD; offset += 1) {
       const dateKey = dateKeyOffset(offset);
       const entry = days[dateKey];
-      if (entry?.timings) upcoming[dateKey] = entry.timings;
+      const [y, m, d] = dateKey.split("-").map(Number);
+      if (entry?.timings) upcoming[dateKey] = ZakkirTimes.alarmTimings(prayerPlace(), state.method, state.asrFactor || 1, new Date(y, m - 1, d, 12));
     }
   }
   ZakkirNative.scheduleNotifications(prayers, {
@@ -1150,10 +1110,26 @@ function applyAutoAzkarCategory() {
   }
 }
 
+const LOOK_SETS = { "أذكار الصباح": "morning", "أذكار المساء": "evening", "أذكار بعد السلام من الصلاة المفروضة": "after", "تسابيح": "tasbih", "أذكار النوم": "sleep", "أذكار الاستيقاظ": "wake", "أدعية قرآنية": "quran", "أدعية الأنبياء": "prophets" };
+/** Keeps how much of each set was read before the daily reset, for the Grove look's garden. */
+function rememberAzkarDay() {
+  const day = state.azkarResetDate, counts = state.azkarCounts || {}, done = {};
+  if (!day || !AZKAR_DATA) return;
+  for (const [cat, id] of Object.entries(LOOK_SETS)) {
+    const list = flattenCategory(AZKAR_DATA[cat] || []);
+    const part = list.reduce((sum, z, i) => sum + Math.min(counts[`${cat}|${i}`] || 0, itemTarget(z)), 0) / Math.max(1, list.reduce((sum, z) => sum + itemTarget(z), 0));
+    if (part) done[id] = +part.toFixed(3);
+  }
+  if (!Object.keys(done).length) return;
+  state.azkarHistory = { ...(state.azkarHistory || {}), [day]: { ...(state.azkarHistory?.[day] || {}), ...done } };
+  storage.set({ azkarHistory: state.azkarHistory });
+}
+
 function maybeResetDaily() {
   const today = todayKey();
   if (state.azkarResetDate !== today) {
     cancelPendingAzkarCount();
+    rememberAzkarDay();
     state.azkarResetDate = today;
     state.azkarIndex = 0;
     state.azkarCount = 0;
@@ -1385,6 +1361,7 @@ function renderHome() {
   const navMode = azkarNavigationMode();
   return `
     <div class="app home-view">
+      ${inviteHTML()}
       <section class="card prayer-card ${state.prayerCollapsed ? "is-collapsed" : ""}" id="prayerRegion" aria-label="${t("prayer.times")}">${prayerCardHTML()}</section>
       <button type="button" class="azkar-card${onAzkarSummary() ? " is-summary" : ""}" id="azkarTap" aria-describedby="azkarCountHint">${azkarCardHTML()}</button>
       <span class="sr-only" id="azkarCountHint">${t("azkar.countHint")}</span>
@@ -1472,60 +1449,16 @@ let _scheduleLoadingKey = null;
 
 async function fetchMonth(ym) {
   const key = scheduleCacheKey(state, ym);
-  const cached = state.scheduleCache?.[key];
-  const fresh = cached && (Date.now() - (cached.fetchedAt || 0) < 24 * 3600 * 1000);
-  if (cached) {
-    _scheduleData = { ym, key, days: cached.days, error: null, loading: !fresh };
-  } else {
-    _scheduleData = { ym, key, days: null, error: null, loading: true };
-  }
-  // Always reflect the new _scheduleData in the DOM on the next tick, so
-  // a cache hit (fresh or stale) doesn't leave a stale "Loading…" body
-  // when fetchMonth is called after the initial render.
-  if (state.view === "schedule") {
-    Promise.resolve().then(() => { if (state.view === "schedule") patchSchedule(); });
-  }
-  if (fresh) return;
-  if (_scheduleLoadingKey === key) return;
-  _scheduleLoadingKey = key;
-  try {
-    const [y, m] = ym.split("-").map(Number);
-    const url = `https://api.aladhan.com/v1/calendar/${y}/${m}?latitude=${state.lat}&longitude=${state.lng}&method=${state.method}`;
-    const r = await fetch(url);
-    const j = await r.json();
-    if (!Array.isArray(j?.data)) throw new Error("bad response");
-    const days = j.data.map((d) => {
-      const hj = d.date?.hijri;
-      return {
-        g: d.date?.gregorian?.day || "",
-        weekday: d.date?.gregorian?.weekday?.en || "",
-        h: hj ? `${hj.day} ${hj.month.en}` : "",
-        hDay: hj?.day || "",
-        hMonth: hj?.month?.en || "",
-        hMonthAr: hj?.month?.ar || "",
-        hMonthNum: hj?.month?.number || null,
-        hYear: hj?.year || "",
-        timings: {
-          Fajr: cleanTime(d.timings.Fajr),
-          Dhuhr: cleanTime(d.timings.Dhuhr),
-          Asr: cleanTime(d.timings.Asr),
-          Maghrib: cleanTime(d.timings.Maghrib),
-          Isha: cleanTime(d.timings.Isha),
-        },
-      };
-    });
-    const entry = { days, fetchedAt: Date.now() };
-    state.scheduleCache = { ...(state.scheduleCache || {}), [key]: entry };
-    storage.set({ scheduleCache: state.scheduleCache });
-    _scheduleData = { ym, key, days, error: null, loading: false };
-  } catch (e) {
-    if (_scheduleData) _scheduleData.error = t("sched.error");
-    if (_scheduleData) _scheduleData.loading = false;
-    if (!_scheduleData?.days) _scheduleData = { ym, key, days: null, error: t(navigator.onLine === false ? "sched.errorOffline" : "sched.errorShort"), loading: false };
-  } finally {
-    _scheduleLoadingKey = null;
-    if (state.view === "schedule") patchSchedule();
-  }
+  const [y, m] = ym.split("-").map(Number);
+  const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
+    const date = new Date(y, m - 1, i + 1, 12), { timings, hj } = offlineDay(date);
+    return {
+      g: String(i + 1).padStart(2, "0"), weekday: date.toLocaleDateString("en", { weekday: "long" }), h: `${hj.d} ${hj.name}`,
+      hDay: String(hj.d).padStart(2, "0"), hMonth: hj.name, hMonthAr: HIJRI_MONTHS_AR[hj.m - 1], hMonthNum: hj.m, hYear: String(hj.y), timings,
+    };
+  });
+  _scheduleData = { ym, key, days, error: null, loading: false };
+  if (state.view === "schedule") Promise.resolve().then(() => { if (state.view === "schedule") patchSchedule(); });
 }
 
 function scheduleHeaderHTML() {
@@ -2083,7 +2016,7 @@ function settingsBodyHTML(id) {
   }
   if (id === "reading") return `<div class="settings-card"><div class="preview">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div><div class="font-grid">${Object.keys(FONT_MAP).map((f) => `<button class="pill ${state.font === f ? "active" : ""}" data-font="${f}" aria-label="${f}"><span class="font-sample">أبجد</span><span>${f}</span></button>`).join("")}</div><div class="row"><label for="arSize">${t("reading.arSize")}</label><input type="range" min="0.7" max="2" step="0.05" value="${state.arSize}" id="arSize"/><span>${state.arSize.toFixed(2)}×</span></div><div class="row"><label>${t("reading.appScale")}</label><div class="zoom-row"><button class="zoom-btn" data-zoom="-0.1">−</button><span class="zoom-val">${Math.round(state.zoom * 100)}%</span><button class="zoom-btn" data-zoom="0.1">+</button></div></div><div class="row azkar-navigation-setting"><label>${t("reading.navMode")}</label><div class="seg" role="group" aria-label="${t("reading.navMode.aria")}"><button class="seg-btn ${azkarNavigationMode() === "buttons-and-swipe" ? "active" : ""}" data-azkar-navigation="buttons-and-swipe">${t("reading.both")}</button><button class="seg-btn ${azkarNavigationMode() === "swipe-only" ? "active" : ""}" data-azkar-navigation="swipe-only">${t("reading.swipe")}</button><button class="seg-btn ${azkarNavigationMode() === "buttons-only" ? "active" : ""}" data-azkar-navigation="buttons-only">${t("reading.buttons")}</button></div></div></div>`;
   if (id === "appearance") {
-    return `<div class="settings-card">
+    return `${lookCardHTML()}<div class="settings-card">
       <div class="theme-grid theme-grid-featured">${themeCardsHTML(THEMES, true)}</div>
       ${state.theme === "neobrutal" ? `<div class="neobrutal-tone">${neobrutalToneHTML()}</div>` : ""}
     </div>
@@ -2105,6 +2038,15 @@ function settingsBodyHTML(id) {
   }
   return "";
 }
+const LOOKS = [["daylight", "Daylight", "ضوء النهار"], ["flood", "Flood", "الفيض"], ["line", "Line", "الخط"], ["grove", "Grove", "البستان"], ["classic", "Classic", "الكلاسيكي"]];
+function lookCardHTML() {
+  return `<div class="settings-card"><div class="settings-card-title">${isArabic() ? "المظهر العام" : "Look"}</div><div class="look-grid">${LOOKS.map(([id, en, ar]) => `<button type="button" class="look-card" data-look="${id}" aria-pressed="${id === "classic"}"><i></i><span>${isArabic() ? ar : en}</span></button>`).join("")}</div><p class="look-note">${isArabic() ? "تقدمك وإعداداتك تبقى كما هي، ويمكنك العودة إلى الكلاسيكي في أي وقت." : "Your settings and progress stay the same. Come back to Classic any time from Settings, under Look."}</p></div>`;
+}
+function inviteHTML() {
+  if (!state.lookInvite || state.look) return "";
+  return `<div class="look-invite"><span>${isArabic() ? "أربعة مظاهر جديدة" : "4 new looks"}</span><button type="button" data-look-see>${isArabic() ? "عرض" : "See them"}</button><button type="button" data-look-dismiss aria-label="${isArabic() ? "إخفاء" : "Dismiss"}">×</button></div>`;
+}
+
 function buildSettingsSection(id) {
   return settingsSectionHTML(id, t("settings." + id), t("settings." + id + ".desc"), settingsBodyHTML(id));
 }
@@ -2140,7 +2082,8 @@ function renderWelcome() {
 function wireWelcome() {
   wireLocation();
   $("#welcomeContinue")?.addEventListener("click", () => {
-    if (state.locationSet) render();
+    // A new user starts on Daylight; the welcome screen is only ever seen once.
+    if (state.locationSet) ZakkirNative.setLook("daylight");
   });
   document.querySelectorAll("[data-welcome-language]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -2690,6 +2633,8 @@ function update(patch, persist = true) {
 }
 
 function wire() {
+  $("[data-look-see]")?.addEventListener("click", () => update({ lookInvite: false, settingsSection: "appearance", view: "settings" }));
+  $("[data-look-dismiss]")?.addEventListener("click", () => update({ lookInvite: false }));
   if (!state.locationSet) { wireWelcome(); return; }
   document.querySelectorAll("[data-go]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -2808,6 +2753,7 @@ function neobrutalToneHTML() {
 }
 
 function wireSettings() {
+  document.querySelectorAll(".look-card").forEach((b) => b.addEventListener("click", () => { if (b.dataset.look !== "classic") { storage.set({ azkarCounts: state.azkarCounts || {}, azkarCount: state.azkarCount }); ZakkirNative.setLook(b.dataset.look); } }));
   wireDropdowns({
     method: async (v) => {
       state.method = parseInt(v, 10);

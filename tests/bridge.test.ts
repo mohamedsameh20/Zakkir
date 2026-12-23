@@ -11,6 +11,7 @@ test("parses every message the page sends", () => {
   assert.deepEqual(parseWebMessage('{"type":"theme-color","bg":"#fff","isDark":false}'), { type: "theme-color", bg: "#fff", isDark: false });
   assert.deepEqual(parseWebMessage('{"type":"haptic","kind":"success"}'), { type: "haptic", kind: "success" });
   assert.deepEqual(parseWebMessage('{"type":"view-change","view":"settings"}'), { type: "view-change", view: "settings" });
+  assert.deepEqual(parseWebMessage('{"type":"set-look","look":"grove"}'), { type: "set-look", look: "grove" });
 });
 
 test("rejects malformed or unknown messages", () => {
@@ -19,6 +20,7 @@ test("rejects malformed or unknown messages", () => {
   assert.equal(parseWebMessage('{"type":"nope"}'), null);
   assert.equal(parseWebMessage('{"type":"save-settings","patch":"x"}'), null);
   assert.equal(parseWebMessage('{"type":"view-change"}'), null);
+  assert.equal(parseWebMessage('{"type":"set-look"}'), null);
 });
 
 test("unknown haptic kinds fall back to a light tick", () => {
