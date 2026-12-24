@@ -1,7 +1,7 @@
 Z.start(() => {
 const { $, lerp, clamp } = Z, { mix, css, skyAt, moon } = Sky, cv = $("#sky"); let c, W, H, cur = null, peek = null, raf = 0;
 const r = Z.rng("wide"), STARS = Array.from({ length: 260 }, () => [r(), r() ** 1.3 * 0.62, 0.5 + r() * 1.1, 0.3 + r() * 0.7]);
-const duas = Z.DATA.quran.filter((x) => x.chars < 150); let di = Math.floor(Z.today() / 864e5) % duas.length;
+const duas = Z.DATA.quran.filter((x) => x.text.length < 150); let di = Math.floor(Z.today() / 864e5) % duas.length;
 function size() { const k = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * k; cv.height = H * k; c = cv.getContext("2d"); c.scale(k, k); cur = null; draw(); }
 const bend = (a) => (a >= 0 ? a : 20 * Math.tanh(a / 20));
 function paint() {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zakkir",
-  "version": "2.1",
+  "version": "2.1.1",
   "description": "Prayer times + Azkar (Hisn al-Muslim) in your toolbar.",
   "permissions": [
     "storage",
