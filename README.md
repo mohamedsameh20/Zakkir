@@ -1,4 +1,28 @@
-# Zakkir Desktop
+<img src="Screenshots/zakkir-icon.png" width="96" alt="Zakkir icon">
+
+# Zakkir
+
+Prayer times and azkar (Hisn al-Muslim) for Firefox, Android and the desktop.
+
+| Version | Get it | Code |
+| --- | --- | --- |
+| **Firefox** | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/zakkir-%D9%85%D9%88%D8%A7%D9%82%D9%8A%D8%AA-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D9%88%D8%A3%D8%B0%D9%83%D8%A7%D8%B1/) | [`zakkir-firefox`](https://github.com/mohamedsameh20/Zakkir/tree/zakkir-firefox) |
+| **Android** | Build from source | [`zakkir-android`](https://github.com/mohamedsameh20/Zakkir/tree/zakkir-android) |
+| **Desktop** | [Downloads below](#download) | `main` (this branch) |
+
+## Zakkir for Firefox
+
+![Three Zakkir popups: Ink, Daylight and Line](Screenshots/Firefox/1-popup.png)
+
+| | |
+| :---: | :---: |
+| ![Reading azkar](Screenshots/Firefox/2-azkar.png) | ![The five looks](Screenshots/Firefox/3-looks.png) |
+| ![Ink colours](Screenshots/Firefox/4-colours.png) | ![Daylight through the day](Screenshots/Firefox/5-daylight.png) |
+| ![Month timetable](Screenshots/Firefox/6-month.png) | ![Place and alert settings](Screenshots/Firefox/7-settings.png) |
+
+![Full page view](Screenshots/Firefox/8-full-page.png)
+
+## Zakkir Desktop
 
 A lightweight, always-on-top desktop app for **prayer times** and **Azkar** (Hisn al-Muslim), built with Electron.
 
