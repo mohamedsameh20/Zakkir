@@ -1,5 +1,44 @@
 # Text to paste on addons.mozilla.org
 
+## Images
+
+- Icon: `icon/icon-128.png` (`icon/icon-512.png` is the large version, for anywhere else)
+- Screenshots, in this order, all 1280x800:
+
+| File | Caption |
+| --- | --- |
+| `screenshots/1-popup.png` | Prayer times and azkar, one click away. |
+| `screenshots/2-azkar.png` | One dhikr, one button. Large text, in short parts. |
+| `screenshots/3-looks.png` | Five new looks, or keep Classic. |
+| `screenshots/4-colours.png` | Ink comes in 12 colours. |
+| `screenshots/5-daylight.png` | Prayer times under your own sky, even offline. |
+| `screenshots/6-month.png` | The whole month at a glance, with Sunnah fasts marked. |
+| `screenshots/7-settings.png` | Pick your city, and get alerts for adhan and iqama. |
+| `screenshots/8-full-page.png` | A full page view of the day. |
+
+`github-social-preview.png` is for GitHub: repository Settings, General, Social preview.
+
+## Description
+
+Zakkir puts prayer times and daily azkar (Hisn al-Muslim) in your Firefox toolbar.
+
+- Prayer times worked out on your computer, so they work offline. Several calculation methods, and Standard or Hanafi Asr.
+- Morning, evening, sleep, waking and after-prayer azkar, tasbih, and duas from the Quran and the prophets.
+- Counts are remembered, so you can stop and come back.
+- Five looks (Ink, Daylight, Flood, Line and Grove), plus Classic with its own themes.
+- Several Arabic fonts, adjustable text size, and vowel marks on or off.
+- Optional alerts before prayer, at adhan and at iqama.
+- A month timetable with Sunnah fasting days marked.
+- A sidebar and a full page, for reading while you browse.
+
+No account, ads or analytics. Only the map's place search goes online, and Firefox asks you first.
+
+## Release notes for v2.1.1
+
+- Fixed the full page, which opened without its sky and prayer times.
+
+- إصلاح الصفحة الكاملة التي كانت تفتح دون السماء ومواقيت الصلاة.
+
 ## Release notes for v2.1, if you publish it straight after v1.52: use the v2.0 notes below plus these lines
 
 - A new icon, and a fifth new look called Ink, with 12 colour themes.
