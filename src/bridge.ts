@@ -14,7 +14,7 @@ export type WebMessage =
   | { type: "set-look"; look: string }
   | { type: "widget-previews" }
   | { type: "ask-exact-alarms" }
-  | { type: "pin-widget"; widget: "next" | "day" | "azkar" };
+  | { type: "pin-widget"; widget: "next" | "day" | "clock" | "azkar" };
 
 /** Messages the shell delivers to the page through ZakkirNative.receive(). */
 export type NativeMessage =
@@ -67,7 +67,7 @@ export function parseWebMessage(raw: string): WebMessage | null {
     case "ask-exact-alarms":
       return { type: "ask-exact-alarms" };
     case "pin-widget":
-      return message.widget === "next" || message.widget === "day" || message.widget === "azkar"
+      return message.widget === "next" || message.widget === "day" || message.widget === "clock" || message.widget === "azkar"
         ? { type: "pin-widget", widget: message.widget } : null;
     default:
       return null;

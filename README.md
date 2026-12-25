@@ -31,9 +31,9 @@ The app is an Expo / React Native shell around a WebView.
 
 ## Home screen widgets
 
-Next prayer, Today's prayers and Azkar. The app hands them two months of times,
+Next prayer, Today's prayers, Clock and prayers, and Azkar. The app hands them two months of times,
 the azkar progress, the words and the colours, so they never need the app or
-the network in between. The countdown ticks in the launcher, and an alarm that
+the network in between. The countdown and the clock tick in the launcher, and an alarm that
 never wakes the phone redraws them when a prayer passes. Expo Go has no widgets;
 use a real APK.
 
@@ -43,7 +43,7 @@ They follow the app's language, clock and look. Every look has its own scene in
 its pictures are drawn by the same Kotlin code as the real widgets.
 
 Launchers remember widgets by class name, so never rename `NextPrayerWidget`,
-`DayWidget` or `AzkarWidget`.
+`DayWidget`, `DayClockWidget` or `AzkarWidget`.
 
 ## Development
 

@@ -5,6 +5,8 @@
   <string name="zakkir_widget_next_about">الصلاة القادمة والوقت المتبقي لها</string>
   <string name="zakkir_widget_day">صلوات اليوم</string>
   <string name="zakkir_widget_day_about">المواقيت الخمسة والوقت المتبقي والتاريخ</string>
+  <string name="zakkir_widget_clock">الساعة والصلوات</string>
+  <string name="zakkir_widget_clock_about">ساعة مع الصلاة القادمة والمواقيت الخمسة والتاريخ</string>
   <string name="zakkir_widget_azkar">الأذكار</string>
   <string name="zakkir_widget_azkar_about">أذكار هذا الوقت وما قرأته منها</string>
 

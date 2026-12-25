@@ -3,7 +3,7 @@
 import { requireOptionalNativeModule } from "expo";
 import { type AzkarData, widgetSnapshot } from "./snapshot.ts";
 
-type Widget = "next" | "day" | "azkar";
+type Widget = "next" | "day" | "clock" | "azkar";
 // Missing in Expo Go and on iOS, where all of this does nothing.
 const native = requireOptionalNativeModule<{
   update(snapshot: string): Promise<void>;
@@ -34,7 +34,7 @@ export function syncWidgets(read: () => Promise<Stored>, azkar: AzkarData, now =
   else timer = setTimeout(run, 400);
 }
 
-/** Pictures of the three widgets, drawn by the same code that draws the real ones. */
+/** Pictures of the widgets, drawn by the same code that draws the real ones. */
 export async function previewWidgets({ settings, schedule }: Stored, azkar: AzkarData): Promise<Record<Widget, string> | null> {
   const snapshot = native && widgetSnapshot(settings, schedule, azkar);
   if (!native || !snapshot) return null;

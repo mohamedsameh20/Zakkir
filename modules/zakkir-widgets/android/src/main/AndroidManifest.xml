@@ -13,6 +13,12 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/zakkir_widget_day" />
     </receiver>
+    <receiver android:name=".DayClockWidget" android:exported="false" android:label="@string/zakkir_widget_clock">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/zakkir_widget_clock" />
+    </receiver>
     <receiver android:name=".AzkarWidget" android:exported="false" android:label="@string/zakkir_widget_azkar">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

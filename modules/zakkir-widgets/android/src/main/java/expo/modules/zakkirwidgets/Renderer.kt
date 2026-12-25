@@ -38,7 +38,7 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
   private val sun = snapshot?.sun(now) ?: Sun.NOON
   private val scene = Scene.of(snapshot?.theme ?: Theme.DEFAULT, moment, sun, app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
 
-  // ---------- the three widgets ----------
+  // ---------- the four widgets ----------
 
   fun next(w: Float, h: Float): RemoteViews {
     val words = snapshot?.words ?: return empty(w, h)
@@ -60,8 +60,6 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
     val full = h >= 128f // and below this no room for the strip with the dot
     val k = if (full) (h / 160f).coerceIn(0.8f, 1.3f) else 0.8f
     val body = if (header) 62f * k else 0f
-    val start = scene.columnsStart(body)
-    val column = (w - start - 8f) / 5
     return RemoteViews(app.packageName, R.layout.zakkir_widget_day).apply {
       base(launch)
       setViewVisibility(R.id.top, if (header) View.VISIBLE else View.GONE)
@@ -70,10 +68,7 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
         pad(R.id.top, PAD, 13f * k - ROOM, PAD, 0f)
         pad(R.id.title, 0f, ROOM, 0f, gap)
         pad(R.id.date, 0f, ROOM, 0f, ROOM)
-        val date = listOfNotNull(
-          if (snapshot.date == "both" || snapshot.date == "gregorian") gregorian() else null,
-          if (snapshot.date == "both" || snapshot.date == "hijri") hijri(words) else null,
-        )
+        val date = dates(words)
         val dateSize = 12.5f * textScale
         text(R.id.date, date.joinToString("\n"), dateSize, scene.title)
         setViewVisibility(R.id.date, if (date.isEmpty()) View.GONE else View.VISIBLE)
@@ -83,37 +78,91 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
         countdown(next.at, timeSize, words)
         clear = 13f * k + (titleSize + timeSize) * LINE + gap
       }
+      times(w, h, k, body, if (full) 20f * k else 0f, clear, next, prayers)
+    }
+  }
 
-      val scale = textScale * max(k, 0.9f)
-      val nameSize = prayers.minOf { fit(it, 12.5f * scale, column - 6f) }
-      val timeSize = fit("12:55", 15.5f * scale, column - 8f)
-      val nameGap = if (rtl) 3f else 0f
-      val block = (nameSize + timeSize) * LINE + nameGap + if (scene.mark != null) 7f else 0f
-      val inset = if (header) scene.inset else 0f
-      val panel = (if (header) body else h) - inset
-      val middle = h - inset - panel / 2
-      val pill = min(block + 10f, panel - 4f) / 2
-      setImageViewBitmap(R.id.art, art(Frame(
-        w, h, k, body, if (full) 20f * k else 0f, clear, next.progress(now), sun, rtl,
-        Columns(start, column, next.index, middle - pill, middle + pill, rtl),
-      )))
+  /** Today's prayers with a clock. The launcher keeps the clock going, as it does the countdown. */
+  fun clock(w: Float, h: Float): RemoteViews {
+    val words = snapshot?.words ?: return empty(w, h)
+    val next = moment ?: return empty(w, h)
+    val row = h >= 100f // below that there is only room for the clock and the next prayer
+    val full = h >= 150f // and below this no room for the date and the strip with the dot
+    val k = (h / 220f).coerceIn(0.8f, 1.3f)
+    val body = if (row) 62f * k else 0f
+    val rise = if (full) 20f * k else 0f
+    val top = if (row) 13f * k else 0f
+    val room = w - 2 * PAD
+    return RemoteViews(app.packageName, R.layout.zakkir_widget_clock).apply {
+      base(launch)
+      val name = words.prayers[next.index]
+      val wide = fit(name, 23f * k, room * 0.36f)
+      val small = 14.5f * k * textScale
+      val squeeze = if (row) 1f else min(1f, (h - gap - 2 * ROOM) / ((wide + small) * LINE)) // one cell can be very low
+      val nameSize = wide * squeeze
+      val leftSize = small * squeeze
+      text(R.id.title, name, nameSize, scene.title)
+      pad(R.id.title, 0f, ROOM, 0f, gap)
+      countdown(next.at, leftSize, words)
 
-      pad(R.id.times, start, 0f, 8f, max(1f, inset + (panel - block) / 2 - 0.5f))
-      removeAllViews(R.id.times)
-      for (i in prayers.indices) {
-        val on = i == next.index
-        addView(R.id.times, RemoteViews(app.packageName, R.layout.zakkir_widget_time).apply {
-          text(R.id.name, prayers[i], nameSize, scene.name(i, on, header))
-          text(R.id.time, time(next.times[i]), timeSize, scene.time(i, on, header))
-          pad(R.id.name, 0f, ROOM, 0f, nameGap)
-          scene.mark?.let { setInt(R.id.mark, "setColorFilter", it) }
-          setViewVisibility(R.id.mark, if (scene.mark == null) View.GONE else if (on) View.VISIBLE else View.INVISIBLE)
-        })
+      val date = if (full) dates(words).joinToString(if (rtl) "، " else ", ") else ""
+      val dateSize = if (date.isEmpty()) 0f else fit(date, 13.5f * k * textScale, room)
+      text(R.id.date, date, dateSize, scene.title)
+      pad(R.id.date, 0f, ROOM, 0f, ROOM)
+      setViewVisibility(R.id.date, if (date.isEmpty()) View.GONE else View.VISIBLE)
+
+      val high = h - body - rise - top - dateSize * LINE - 2 * ROOM // left over for the clock
+      val size = min(fit("12:55", 62f * k, room * 0.58f), high / LINE)
+      val format = if (snapshot.h24) "HH:mm" else "h:mm"
+      setCharSequence(R.id.clock, "setFormat12Hour", format)
+      setCharSequence(R.id.clock, "setFormat24Hour", format)
+      setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_DIP, size)
+      setTextColor(R.id.clock, scene.title)
+
+      val first = max(size * LINE, (nameSize + leftSize) * LINE + gap + 2 * ROOM)
+      pad(R.id.top, PAD, if (row) top else max(0f, (h - first) / 2), PAD, 0f)
+      if (row) {
+        times(w, h, k, body, rise, top + first + if (date.isEmpty()) 0f else dateSize * LINE + ROOM, next, words.prayers)
+      } else {
+        setImageViewBitmap(R.id.art, art(Frame(w, h, k, 0f, 0f, 0f, next.progress(now), sun, rtl, null)))
       }
     }
   }
 
   // ---------- parts ----------
+
+  /** The scene, and the five times on its panel. Without a panel (body = 0) they fill the widget. */
+  private fun RemoteViews.times(w: Float, h: Float, k: Float, body: Float, rise: Float, clear: Float, next: Moment, prayers: List<String>) {
+    val header = body > 0
+    val start = scene.columnsStart(body)
+    val column = (w - start - 8f) / 5
+    val scale = textScale * max(k, 0.9f)
+    val nameSize = prayers.minOf { fit(it, 12.5f * scale, column - 6f) }
+    val timeSize = fit("12:55", 12.5f * scale, column - 14f) // no larger than the names: bold is enough
+    val nameGap = if (rtl) 3f else 0f
+    val block = (nameSize + timeSize) * LINE + nameGap + if (scene.mark != null) 7f else 0f
+    val inset = if (header) scene.inset else 0f
+    val panel = (if (header) body else h) - inset
+    val middle = h - inset - panel / 2
+    val pill = min(block + 10f, panel - 4f) / 2
+    setImageViewBitmap(R.id.art, art(Frame(
+      w, h, k, body, rise, clear, next.progress(now), sun, rtl,
+      Columns(start, column, next.index, middle - pill, middle + pill, rtl),
+    )))
+
+    pad(R.id.times, start, 0f, 8f, max(1f, inset + (panel - block) / 2 - 0.5f))
+    removeAllViews(R.id.times)
+    for (i in prayers.indices) {
+      val on = i == next.index
+      addView(R.id.times, RemoteViews(app.packageName, R.layout.zakkir_widget_time).apply {
+        text(R.id.name, prayers[i], nameSize, scene.name(i, on, header))
+        text(R.id.time, time(next.times[i]), timeSize, scene.time(i, on, header))
+        pad(R.id.name, 0f, ROOM, 0f, nameGap)
+        scene.mark?.let { setInt(R.id.mark, "setColorFilter", it) }
+        setViewVisibility(R.id.mark, if (scene.mark == null) View.GONE else if (on) View.VISIBLE else View.INVISIBLE)
+      })
+    }
+  }
 
   /** A title and a line under it, then the panel with one more line written on it. */
   private fun card(w: Float, h: Float, title: String, progress: Float, sun: Sun, foot: String, open: PendingIntent, under: RemoteViews.(Float) -> Unit) =
@@ -232,6 +281,12 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
     val morning = Calendar.getInstance().apply { timeInMillis = at }.get(Calendar.AM_PM) == Calendar.AM
     return format("h:mm", at, Locale.US) + if (words == null) "" else if (morning) " ${words.am}" else " ${words.pm}"
   }
+
+  /** The dates chosen in the widget settings. */
+  private fun dates(words: Words) = listOfNotNull(
+    if (snapshot?.date == "both" || snapshot?.date == "gregorian") gregorian() else null,
+    if (snapshot?.date == "both" || snapshot?.date == "hijri") hijri(words) else null,
+  )
 
   // Egypt's month names (ديسمبر), as in the app.
   private fun gregorian() = format("EEE d MMM", now, if (rtl) Locale("ar", "EG") else Locale.UK)

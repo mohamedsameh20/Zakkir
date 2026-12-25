@@ -5,6 +5,8 @@
   <string name="zakkir_widget_next_about">The next prayer, with a live countdown</string>
   <string name="zakkir_widget_day">Today’s prayers</string>
   <string name="zakkir_widget_day_about">All five times, the countdown and the date</string>
+  <string name="zakkir_widget_clock">Clock and prayers</string>
+  <string name="zakkir_widget_clock_about">A clock with the next prayer, all five times and the date</string>
   <string name="zakkir_widget_azkar">Azkar</string>
   <string name="zakkir_widget_azkar_about">The azkar for this hour, and how far you are</string>
 

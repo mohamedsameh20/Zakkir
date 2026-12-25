@@ -24,7 +24,8 @@ test("rejects malformed or unknown messages", () => {
   assert.equal(parseWebMessage('{"type":"save-settings","patch":"x"}'), null);
   assert.equal(parseWebMessage('{"type":"view-change"}'), null);
   assert.equal(parseWebMessage('{"type":"set-look"}'), null);
-  assert.equal(parseWebMessage('{"type":"pin-widget","widget":"clock"}'), null);
+  assert.deepEqual(parseWebMessage('{"type":"pin-widget","widget":"clock"}'), { type: "pin-widget", widget: "clock" });
+  assert.equal(parseWebMessage('{"type":"pin-widget","widget":"year"}'), null);
 });
 
 test("unknown haptic kinds fall back to a light tick", () => {

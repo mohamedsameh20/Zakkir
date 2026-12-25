@@ -12,11 +12,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.util.Base64
 import android.util.SizeF
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.RemoteViews
+import android.widget.TextClock
 import java.io.ByteArrayOutputStream
 import java.util.Calendar
 
@@ -55,6 +57,8 @@ class NextPrayerWidget : ZakkirWidget(150f, 150f, { w, h -> next(w, h) })
 
 class DayWidget : ZakkirWidget(320f, 150f, { w, h -> day(w, h) })
 
+class DayClockWidget : ZakkirWidget(320f, 230f, { w, h -> clock(w, h) })
+
 class AzkarWidget : ZakkirWidget(150f, 150f, { w, h -> azkar(w, h) })
 
 /** Redraws the widgets when a prayer passes, and when the clock, time zone or language changes. */
@@ -63,7 +67,7 @@ class WidgetClock : BroadcastReceiver() {
 }
 
 internal object Widgets {
-  private val all = listOf(NextPrayerWidget::class.java, DayWidget::class.java, AzkarWidget::class.java)
+  private val all = listOf(NextPrayerWidget::class.java, DayWidget::class.java, DayClockWidget::class.java, AzkarWidget::class.java)
 
   private fun placed(context: Context) = AppWidgetManager.getInstance(context).let { manager ->
     all.associateWith { manager.getAppWidgetIds(ComponentName(context, it)) }.filterValues { it.isNotEmpty() }
@@ -80,6 +84,8 @@ internal object Widgets {
     val density = context.resources.displayMetrics.density
     fun picture(widget: RemoteViews, w: Float, h: Float): String {
       val view = widget.apply(context, FrameLayout(context))
+      // Older Androids leave a clock empty until it is on the screen.
+      view.findViewById<TextClock>(R.id.clock)?.run { text = DateFormat.format(format12Hour, System.currentTimeMillis()) }
       val width = (w * density).toInt()
       val height = (h * density).toInt()
       view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
@@ -93,7 +99,9 @@ internal object Widgets {
     return mapOf(
       "next" to picture(renderer.next(160f, 160f), 160f, 160f),
       "azkar" to picture(renderer.azkar(160f, 160f), 160f, 160f),
-      "day" to picture(renderer.day(336f, 160f), 336f, 160f), // web/widgets.js keeps this shape, 2.1 to 1
+      // web/widgets.js keeps these shapes, 2.1 to 1 and 1.4 to 1
+      "day" to picture(renderer.day(336f, 160f), 336f, 160f),
+      "clock" to picture(renderer.clock(336f, 240f), 336f, 240f),
     )
   }
 
@@ -105,6 +113,7 @@ internal object Widgets {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !canPin(context)) return
     val provider = when (widget) {
       "day" -> DayWidget::class.java
+      "clock" -> DayClockWidget::class.java
       "azkar" -> AzkarWidget::class.java
       else -> NextPrayerWidget::class.java
     }
