@@ -138,6 +138,8 @@
   const saveP = () => write({ azkarProgress: progress(), ...(native && toClassic()) });
   // Rough reading pace: Ayat al-Kursi in about 20 seconds, and quicker once a dhikr is being repeated.
   const secs = (x, n) => (n <= 0 ? 0 : n < x.n ? (n * x.letters) / 14 : x.letters / 10 + ((n - 1) * x.letters) / 14);
+  /** Minutes shown for what is left of a set. Adhkar said a hundred times are left out: they are for the whole day, not one sitting. */
+  const minutesOf = (its, countOf) => Math.max(1, Math.round(its.reduce((a, x) => a + (x.n >= 100 ? 0 : secs(x, x.n - countOf(x))), 0) / 60));
   const sessions = {}, homeOf = (x) => CATS.find((c) => c.id === x.cat);
   const doneInClassic = (x) => !P.redo[x.cat] && (raw.azkarDone?.[P.day] || []).includes(homeOf(x).ar);
   const cnt = (x) => P.c[x.id] || 0, countOf = (x) => (doneInClassic(x) ? x.n : cnt(x)), full = (x) => countOf(x) >= x.n;
@@ -172,13 +174,13 @@
       write({ ...patch, azkarProgress: progress(), ...(native && toClassic()) });
     }
     const o = {
-      id, parts, get part() { return Math.max(0, parts.findLastIndex((p) => p.from <= o.idx)); }, partDone: (i) => parts[i].items.every(full), partMinutes: (i) => Math.max(1, Math.round(parts[i].items.reduce((a, x) => a + secs(x, x.n - countOf(x)), 0) / 60)),
+      id, parts, get part() { return Math.max(0, parts.findLastIndex((p) => p.from <= o.idx)); }, partDone: (i) => parts[i].items.every(full), partMinutes: (i) => minutesOf(parts[i].items, countOf),
       get cat() { return OWN[id] ? { id, en: t(OWN[id][0]), title: t(OWN[id][0]), ar: "", short: "" } : cat(id); }, items: its, countOf,
       get idx() { return clamp(P.i[id] || 0, 0, Math.max(0, its.length - 1)); }, set idx(v) { P.i[id] = clamp(v, 0, its.length - 1); saveP(); },
       get item() { return its[o.idx]; }, get count() { return o.countOf(o.item); }, get left() { return o.item.n - o.count; }, get pct() { return o.count / o.item.n; },
       get doneItems() { return its.filter(full).length; }, get done() { return o.doneItems === its.length; },
       get taps() { return its.reduce((a, x) => a + x.n, 0); }, get tapped() { return its.reduce((a, x) => a + o.countOf(x), 0); },
-      get minutes() { return Math.max(1, Math.round(its.reduce((a, x) => a + secs(x, x.n - o.countOf(x)), 0) / 60)); },
+      get minutes() { return minutesOf(its, o.countOf); },
       tap() { const x = o.item; if (o.done || full(x)) return "full"; P.c[x.id] = cnt(x) + 1; record(); return !full(x) ? "tap" : o.done ? "set" : "item"; },
       undo() { const x = o.item; if (cnt(x)) { P.c[x.id]--; saveP(); } },
       /** To the next dhikr still open, going back for any that were skipped. */

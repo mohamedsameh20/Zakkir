@@ -27,6 +27,10 @@ addEventListener("load", async () => {
   for (const f of document.querySelectorAll("iframe")) {
     const w = f.contentWindow, d = f.contentDocument, r = (out[f.title] = {});
     try {
+      r.minutes = w.Z.CATS.map((c) => { // as shown, and what it would be with and without the adhkar said a hundred times
+        const s = w.Z.session(c.id), sum = (its) => Math.max(1, Math.round(its.reduce((a, x) => a + x.letters / 10 + ((x.n - 1) * x.letters) / 14, 0) / 60));
+        return [c.id, s.minutes, sum(s.items), sum(s.items.filter((x) => x.n < 100))];
+      });
       w.Z.go("azkar"); await wait(30);
       [...d.querySelectorAll("[data-tap]")].find((e) => e.getBoundingClientRect().width > 0).click(); await wait(20);
       r.counted = Object.values(w.saved.azkarCounts || {}).reduce((a, b) => a + b, 0);
@@ -66,6 +70,8 @@ test("every look boots, counts, saves, schedules two months of alerts and handle
   assert.deepEqual(Object.keys(result), ["ink", "daylight", "flood", "line", "grove"]);
   for (const [look, r] of Object.entries(result)) {
     assert.deepEqual(r.errors, [], look);
+    for (const [id, shown, , short] of r.minutes) assert.equal(shown, short, `${look}: the minutes of ${id} leave out the adhkar said a hundred times`);
+    if (process.env.SHOW_MINUTES && look === "ink") console.log(r.minutes.map(([id, , all, short]) => `${id}: ${all} -> ${short} min`).join("\n"));
     assert.equal(r.counted, 1, `${look}: one tap is one count, saved where Classic reads it`);
     assert.notEqual(r.view, "home", look); assert.equal(r.afterBack, "home", look);
     assert.equal(r.fromWidget, r.view, `${look}: the azkar widget opens the reading screen`);
