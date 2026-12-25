@@ -9,6 +9,8 @@
   <string name="zakkir_widget_clock_about">ساعة مع الصلاة القادمة والمواقيت الخمسة والتاريخ</string>
   <string name="zakkir_widget_azkar">الأذكار</string>
   <string name="zakkir_widget_azkar_about">أذكار هذا الوقت وما قرأته منها</string>
+  <string name="zakkir_widget_tasbih">تسبيح</string>
+  <string name="zakkir_widget_tasbih_about">اضغط للعدّ دون فتح التطبيق</string>
 
   <string name="zakkir_widget_app">ذكّر</string>
   <string name="zakkir_widget_empty">افتح التطبيق مرة لإعداده</string>

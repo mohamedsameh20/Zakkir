@@ -3135,6 +3135,19 @@ function playSound(soundId, onEndCb) {
   maybeResetDaily();
   applyAutoCategory();
   render();
+  // Counted on the Tasbih widget, keyed like azkarCounts.
+  ZakkirNative.onAddCounts = (counts) => {
+    maybeResetDaily();
+    const all = { ...(state.azkarCounts || {}) };
+    for (const [key, n] of Object.entries(counts)) {
+      const [category, i] = key.split("|"), z = flattenCategory(AZKAR_DATA?.[category] || [])[i];
+      if (z) all[key] = Math.min(itemTarget(z), (all[key] || 0) + n);
+    }
+    state.azkarCounts = all;
+    if (!onAzkarSummary()) state.azkarCount = itemCount(state.azkarIndex);
+    storage.set({ azkarCounts: all, azkarCount: state.azkarCount });
+    if (state.view === "home") patchAzkarCard();
+  };
   await loadPrayers();
   // Re-evaluate auto category now that real prayer times are loaded.
   const switched = applyAutoCategory();

@@ -12,7 +12,7 @@ import { askExactAlarms, exactAlarmsAllowed } from "./src/notifications/exact.ts
 import { ensureChannels, scheduleNotifications } from "./src/notifications/schedule.ts";
 import { serialize } from "./src/notifications/serialize.ts";
 import { WIDGET_THEMES } from "./src/widgets/colors.ts";
-import { canPinWidgets, pinWidget, previewWidgets, syncWidgets } from "./src/widgets/sync.ts";
+import { canPinWidgets, pinWidget, previewWidgets, syncWidgets, takeTasbih } from "./src/widgets/sync.ts";
 import azkar from "./web/azkar.json";
 
 // Hide the known Expo Go-only warning ("push notifications removed in SDK 53")
@@ -96,6 +96,12 @@ export default function App() {
   const openNext = useRef<"azkar" | "widgets" | undefined>(undefined);
   const lastSchedule = useRef<{ times: Record<string, unknown>; settings: Record<string, unknown> } | null>(null);
 
+  // The page holds today's counts while it is open, so it does the adding: two writers would undo each other.
+  function deliverTasbih() {
+    const counts = takeTasbih();
+    if (counts) webView.current?.injectJavaScript(deliverScript({ type: "add-counts", counts }));
+  }
+
   useEffect(() => {
     // Channels must exist before anything is scheduled against them, otherwise
     // Android drops the notification's channel and falls back to the default.
@@ -115,6 +121,7 @@ export default function App() {
       if (nextState !== "active") return;
       // The user may be back from turning exact alarms on; rescheduling below then uses them.
       webView.current?.injectJavaScript(deliverScript({ type: "exact-alarms", allowed: exactAlarmsAllowed() }));
+      if (pageReady.current) deliverTasbih();
       restored.then(() => {
         const saved = lastSchedule.current;
         if (saved) scheduleNotifications(saved.times, saved.settings);
@@ -159,6 +166,7 @@ export default function App() {
           }
           webView.current?.injectJavaScript(deliverScript({ type: "settings", value, locale: getDeviceLanguage(), exactAlarms: exactAlarmsAllowed() }));
           pageReady.current = true;
+          deliverTasbih();
           if (openNext.current) {
             webView.current?.injectJavaScript(deliverScript({ type: "open", screen: openNext.current }));
             openNext.current = undefined;

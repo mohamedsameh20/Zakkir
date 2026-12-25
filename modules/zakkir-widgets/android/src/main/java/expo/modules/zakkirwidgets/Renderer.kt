@@ -38,7 +38,7 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
   private val sun = snapshot?.sun(now) ?: Sun.NOON
   private val scene = Scene.of(snapshot?.theme ?: Theme.DEFAULT, moment, sun, app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
 
-  // ---------- the four widgets ----------
+  // ---------- the five widgets ----------
 
   fun next(w: Float, h: Float): RemoteViews {
     val words = snapshot?.words ?: return empty(w, h)
@@ -50,6 +50,18 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
     val set = snapshot?.azkar(now) ?: return empty(w, h)
     // Here the sun follows the reading, not the clock.
     return card(w, h, set.title, set.progress, Sun(sun.altitude, set.progress, emptyList()), set.action, openAzkar) { line(digits(set.line), it) }
+  }
+
+  fun tasbih(w: Float, h: Float): RemoteViews {
+    val words = snapshot?.tasbih ?: return empty(w, h)
+    val now = Tasbih.load(app)
+    val text = words.items[now.item % words.items.size].text
+    val done = now.count >= words.target
+    val progress = (now.count.toFloat() / words.target).coerceAtMost(1f)
+    val foot = if (done) words.done else digits(words.of)
+    return card(w, h, digits(now.count.toString()), progress, Sun(sun.altitude, progress, emptyList()), foot, count(TasbihWidget.TAP), words.next) {
+      line(text, fit(text, it, w - 2 * PAD))
+    }
   }
 
   fun day(w: Float, h: Float): RemoteViews {
@@ -164,8 +176,11 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
     }
   }
 
-  /** A title and a line under it, then the panel with one more line written on it. */
-  private fun card(w: Float, h: Float, title: String, progress: Float, sun: Sun, foot: String, open: PendingIntent, under: RemoteViews.(Float) -> Unit) =
+  /** A title and a line under it, then the panel with one more line written on it. With `skip`, also a button that moves the Tasbih on. */
+  private fun card(
+    w: Float, h: Float, title: String, progress: Float, sun: Sun, foot: String, open: PendingIntent,
+    skip: String? = null, under: RemoteViews.(Float) -> Unit,
+  ) =
     RemoteViews(app.packageName, R.layout.zakkir_widget_card).apply {
       base(open)
       val tall = h >= 106f
@@ -186,6 +201,15 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
         text(R.id.foot, foot, fit(foot, size, w - start - end), scene.foot)
         pad(R.id.foot, start, ROOM, end, scene.inset + (body - scene.inset - size * LINE) / 2)
         pad(R.id.top, PAD, 14f * k - ROOM, PAD, 0f)
+        if (skip != null) {
+          val above = (body - scene.inset - 24f) / 2 // the arrow is 24 high, and the space around it can be tapped too
+          val edge = if (rtl || scene.inset > 0) start else PAD
+          setViewVisibility(R.id.skip, View.VISIBLE)
+          setInt(R.id.skip, "setColorFilter", scene.foot)
+          setContentDescription(R.id.skip, skip)
+          pad(R.id.skip, if (rtl) edge else 20f, above, if (rtl) 20f else edge, above + scene.inset)
+          setOnClickPendingIntent(R.id.skip, count(TasbihWidget.SKIP))
+        }
       } else {
         pad(R.id.top, PAD, max(0f, (h - lines) / 2 - ROOM), PAD, 0f)
       }
@@ -309,6 +333,12 @@ internal class Renderer(private val app: Context, private val snapshot: Snapshot
   private val launch: PendingIntent by lazy {
     activity(1, app.packageManager.getLaunchIntentForPackage(app.packageName) ?: Intent().setPackage(app.packageName))
   }
+
+  /** Handled by TasbihWidget, without opening the app. */
+  private fun count(action: String): PendingIntent = PendingIntent.getBroadcast(
+    app, 3, Intent(app, TasbihWidget::class.java).setAction(action).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+  )
 
   private val openAzkar: PendingIntent by lazy { activity(2, appScreen(app, "azkar")) }
 }

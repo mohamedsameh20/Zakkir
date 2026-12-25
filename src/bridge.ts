@@ -14,13 +14,15 @@ export type WebMessage =
   | { type: "set-look"; look: string }
   | { type: "widget-previews" }
   | { type: "ask-exact-alarms" }
-  | { type: "pin-widget"; widget: "next" | "day" | "clock" | "azkar" };
+  | { type: "pin-widget"; widget: "next" | "day" | "clock" | "azkar" | "tasbih" };
 
 /** Messages the shell delivers to the page through ZakkirNative.receive(). */
 export type NativeMessage =
   | { type: "settings"; value: Json; locale: string; exactAlarms: boolean }
   | { type: "exact-alarms"; allowed: boolean }
   | { type: "back" }
+  /** Counted on the Tasbih widget. The page adds these to its own counts and saves them. */
+  | { type: "add-counts"; counts: Record<string, number> }
   | { type: "open"; screen: "azkar" | "widgets" }
   /** The widgets as they look now, as PNG data. Null images where they can't be drawn, as in Expo Go. */
   | { type: "widget-previews"; images: Record<string, string> | null; canPin: boolean; themes: Json[] };
@@ -67,7 +69,7 @@ export function parseWebMessage(raw: string): WebMessage | null {
     case "ask-exact-alarms":
       return { type: "ask-exact-alarms" };
     case "pin-widget":
-      return message.widget === "next" || message.widget === "day" || message.widget === "clock" || message.widget === "azkar"
+      return message.widget === "next" || message.widget === "day" || message.widget === "clock" || message.widget === "azkar" || message.widget === "tasbih"
         ? { type: "pin-widget", widget: message.widget } : null;
     default:
       return null;

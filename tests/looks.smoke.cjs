@@ -49,6 +49,9 @@ addEventListener("load", async () => {
       r.widgets = view(); r.asked = w.sent.some((m) => m.type === "widget-previews"); d.querySelector('.zw [data-date="hijri"]').click(); await wait(20);
       r.widgetDate = w.saved.widgetDate; w.ZakkirNative.receive({ type: "back" }); await wait(20); r.widgetsShut = !d.querySelector(".zw") && view() !== "home";
       w.ZakkirNative.receive({ type: "back" }); await wait(20); r.home = view();
+      const T = "تسابيح|0", had = { ...w.saved.azkarCounts }; // counted on the Tasbih widget, twice
+      for (const n of [40, 70]) { w.ZakkirNative.receive({ type: "add-counts", counts: { [T]: n } }); await wait(20); (r.tasbih ||= []).push(w.saved.azkarCounts[T]); }
+      r.kept = Object.keys(had).length > 0 && Object.entries(had).every(([k, n]) => w.saved.azkarCounts[k] === n); r.inPage = w.Z.session("tasbih").countOf(w.Z.session("tasbih").items[0]);
       r.haptic = w.sent.some((m) => m.type === "haptic"); r.tint = w.sent.some((m) => m.type === "theme-color"); r.dir = d.documentElement.dir;
     } catch (e) { w.errors.push("harness: " + e.message); }
     r.errors = w.errors;
@@ -78,6 +81,7 @@ test("every look boots, counts, saves, schedules two months of alerts and handle
     assert.ok(r.exact, `${look}: the exact timing button shows only while it is needed`);
     assert.deepEqual([r.widgets, r.asked, r.widgetDate, r.widgetsShut, r.home], ["widgets", true, "hijri", true, "home"], `${look}: widget settings open, save and go back one step`);
     assert.equal(r.days, 61, look); assert.match(r.fajr, /^\d\d:\d\d$/, look);
+    assert.deepEqual([r.tasbih, r.kept, r.inPage], [[40, 100], true, 100], `${look}: taps on the Tasbih widget are added, up to the count, and nothing else is lost`);
     assert.ok(r.haptic && r.tint, look);
   }
   assert.equal(result.daylight.dir, "rtl"); assert.equal(result.flood.dir, ""); // every second look runs in Arabic

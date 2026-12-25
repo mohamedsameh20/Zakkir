@@ -31,9 +31,13 @@ abstract class ZakkirWidget internal constructor(
   private val draw: Renderer.(Float, Float) -> RemoteViews,
 ) : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-    val renderer = Renderer(context, Snapshot.load(context), System.currentTimeMillis())
-    for (id in ids) manager.updateAppWidget(id, renderer.sized(manager.getAppWidgetOptions(id)))
+    show(context, manager, ids, Snapshot.load(context))
     Widgets.wakeLater(context)
+  }
+
+  internal fun show(context: Context, manager: AppWidgetManager, ids: IntArray, snapshot: Snapshot?) {
+    val renderer = Renderer(context, snapshot, System.currentTimeMillis())
+    for (id in ids) manager.updateAppWidget(id, renderer.sized(manager.getAppWidgetOptions(id)))
   }
 
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
@@ -61,13 +65,30 @@ class DayClockWidget : ZakkirWidget(320f, 230f, { w, h -> clock(w, h) })
 
 class AzkarWidget : ZakkirWidget(150f, 150f, { w, h -> azkar(w, h) })
 
+/** Counts on the home screen. The app collects the taps when it next opens, see Tasbih.take. */
+class TasbihWidget : ZakkirWidget(150f, 150f, { w, h -> tasbih(w, h) }) {
+  override fun onReceive(context: Context, intent: Intent) {
+    if (intent.action != TAP && intent.action != SKIP) return super.onReceive(context, intent)
+    val snapshot = Snapshot.load(context)
+    val words = snapshot?.tasbih ?: return
+    if (intent.action == TAP) Tasbih.tap(context, words) else Tasbih.skip(context, words)
+    val manager = AppWidgetManager.getInstance(context)
+    show(context, manager, manager.getAppWidgetIds(ComponentName(context, TasbihWidget::class.java)), snapshot)
+  }
+
+  internal companion object {
+    const val TAP = "expo.modules.zakkirwidgets.TASBIH_TAP"
+    const val SKIP = "expo.modules.zakkirwidgets.TASBIH_SKIP"
+  }
+}
+
 /** Redraws the widgets when a prayer passes, and when the clock, time zone or language changes. */
 class WidgetClock : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) = Widgets.refresh(context)
 }
 
 internal object Widgets {
-  private val all = listOf(NextPrayerWidget::class.java, DayWidget::class.java, DayClockWidget::class.java, AzkarWidget::class.java)
+  private val all = listOf(NextPrayerWidget::class.java, DayWidget::class.java, DayClockWidget::class.java, AzkarWidget::class.java, TasbihWidget::class.java)
 
   private fun placed(context: Context) = AppWidgetManager.getInstance(context).let { manager ->
     all.associateWith { manager.getAppWidgetIds(ComponentName(context, it)) }.filterValues { it.isNotEmpty() }
@@ -99,6 +120,7 @@ internal object Widgets {
     return mapOf(
       "next" to picture(renderer.next(160f, 160f), 160f, 160f),
       "azkar" to picture(renderer.azkar(160f, 160f), 160f, 160f),
+      "tasbih" to picture(renderer.tasbih(160f, 160f), 160f, 160f),
       // web/widgets.js keeps these shapes, 2.1 to 1 and 1.4 to 1
       "day" to picture(renderer.day(336f, 160f), 336f, 160f),
       "clock" to picture(renderer.clock(336f, 240f), 336f, 240f),
@@ -115,6 +137,7 @@ internal object Widgets {
       "day" -> DayWidget::class.java
       "clock" -> DayClockWidget::class.java
       "azkar" -> AzkarWidget::class.java
+      "tasbih" -> TasbihWidget::class.java
       else -> NextPrayerWidget::class.java
     }
     AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, provider), null, null)

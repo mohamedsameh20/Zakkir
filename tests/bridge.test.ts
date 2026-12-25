@@ -25,6 +25,7 @@ test("rejects malformed or unknown messages", () => {
   assert.equal(parseWebMessage('{"type":"view-change"}'), null);
   assert.equal(parseWebMessage('{"type":"set-look"}'), null);
   assert.deepEqual(parseWebMessage('{"type":"pin-widget","widget":"clock"}'), { type: "pin-widget", widget: "clock" });
+  assert.deepEqual(parseWebMessage('{"type":"pin-widget","widget":"tasbih"}'), { type: "pin-widget", widget: "tasbih" });
   assert.equal(parseWebMessage('{"type":"pin-widget","widget":"year"}'), null);
 });
 

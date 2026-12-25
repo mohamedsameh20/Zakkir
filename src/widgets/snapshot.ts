@@ -5,7 +5,7 @@
 
 import { cachedDays, dateKey, parseHHMM, startOfDay } from "../notifications/plan.ts";
 import { type WidgetTheme, widgetTheme } from "./colors.ts";
-import { AZKAR_WORDS, WORDS, type Words } from "./words.ts";
+import { AZKAR_WORDS, TASBIH_WORDS, type TasbihWords, WORDS, type Words } from "./words.ts";
 
 type Json = Record<string, unknown>;
 export type AzkarData = Record<string, unknown[]>;
@@ -16,6 +16,11 @@ const SETS = { morning: "أذكار الصباح", evening: "أذكار المس
 export type SetId = keyof typeof SETS;
 export type WidgetDate = "both" | "hijri" | "gregorian" | "none";
 const DATES: unknown[] = ["both", "hijri", "gregorian", "none"];
+
+/** The set in azkar.json that the Tasbih widget counts towards. */
+export const TASBIH = "تسابيح";
+/** The short ones, by their place in that set, in the order the widget goes through them. */
+const TASBIH_ITEMS = [0, 7, 12, 11, 9, 6, 1];
 
 type Reading = { read: number; line: string; action: string };
 
@@ -34,6 +39,8 @@ export type WidgetSnapshot = {
   sets: [at: number, set: SetId][];
   /** How each set stands on `day`. On any other day it is `fresh`. */
   azkar: { day: string; sets: Record<SetId, { title: string; total: number; today: Reading; fresh: Reading }> };
+  /** What the Tasbih widget counts. `i` is the place in the app's own set. */
+  tasbih: TasbihWords & { target: 33 | 100; items: { i: number; text: string }[] };
   words: Words;
 };
 
@@ -70,11 +77,17 @@ function setsOf(date: Date, [fajr, , asr, , isha]: number[]): [number, SetId][] 
 }
 
 /** The adhkar of a set, leaving out the same empty entries as the page does. */
-function counts(azkar: AzkarData, name: string): number[] {
-  return ((azkar[name] || []) as unknown[]).flat()
+const adhkar = (azkar: AzkarData, name: string): Json[] =>
+  ((azkar[name] || []) as unknown[]).flat()
     .map(object)
-    .filter((x) => x.content && !["stop", "-", "—"].includes(String(x.content).trim().toLowerCase()))
-    .map((x) => parseInt(String(x.count), 10) || 1);
+    .filter((x) => x.content && !["stop", "-", "—"].includes(String(x.content).trim().toLowerCase()));
+const counts = (azkar: AzkarData, name: string) => adhkar(azkar, name).map((x) => parseInt(String(x.count), 10) || 1);
+
+function tasbih(settings: Json, azkar: AzkarData, lang: "en" | "ar"): WidgetSnapshot["tasbih"] {
+  const all = adhkar(azkar, TASBIH), target = settings.widgetTasbih === 100 ? 100 : 33, words = TASBIH_WORDS[lang];
+  // Without the vowel marks: at this size they only blur the words.
+  const items = TASBIH_ITEMS.map((i) => ({ i, text: String(all[i]?.content ?? "").replace(/[\u064B-\u065F\u0670\u0640]/g, "").trim() })).filter((x) => x.text);
+  return { ...words, of: words.of.replace("%s", String(target)), target, items };
 }
 
 function progress(settings: Json, azkar: AzkarData, day: string, lang: "en" | "ar"): WidgetSnapshot["azkar"] {
@@ -123,6 +136,7 @@ export function widgetSnapshot(settings: Json, schedule: Json, azkar: AzkarData,
     days,
     sets,
     azkar: progress(settings, azkar, dateKey(now), lang),
+    tasbih: tasbih(settings, azkar, lang),
     words: WORDS[lang],
   };
 }

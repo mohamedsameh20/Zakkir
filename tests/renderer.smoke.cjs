@@ -60,6 +60,11 @@ setTimeout(async () => {
     await wait(50);
     checks.azkarTapCounts = document.querySelector(".azkar-current-count")?.textContent !== before;
 
+    for (const n of [40, 70]) ZakkirNative.receive({ type: "add-counts", counts: { "تسابيح|0": n } }); // from the Tasbih widget
+    await wait(250); // the tap above is saved after a moment, together with these
+    const counts = __smoke.messages.filter((m) => m.type === "save-settings" && m.patch.azkarCounts).at(-1).patch.azkarCounts;
+    checks.tasbihAdded = counts["تسابيح|0"] === 100 && Object.keys(counts).length === 2;
+
     click(".mobile-bottom-nav [data-go='settings']");
     await wait(50);
     checks.settings = Boolean(document.querySelector(".settings-view"));
@@ -154,6 +159,7 @@ test("renderer boots and every view renders without errors", (t) => {
   assert.deepEqual(errors, []);
   assert.equal(checks.home, true, "home view rendered");
   assert.equal(checks.azkarTapCounts, true, "tapping the azkar card counts");
+  assert.equal(checks.tasbihAdded, true, "taps on the Tasbih widget join the counts, up to the target");
   assert.equal(checks.settings, true, "settings view rendered");
   assert.deepEqual(checks.settingsSections, ["general", "reading", "appearance", "notifications"]);
   assert.equal(checks.schedule, true, "schedule view rendered");

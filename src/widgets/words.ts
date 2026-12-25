@@ -21,6 +21,12 @@ type AzkarWords = {
   adhkar: (n: number) => string;
 };
 
+export type TasbihWords = { of: string; done: string; next: string };
+export const TASBIH_WORDS: Record<"en" | "ar", TasbihWords> = {
+  en: { of: "of %s", done: "Done", next: "Next dhikr" },
+  ar: { of: "من %s", done: "تم", next: "الذكر التالي" },
+};
+
 export const WORDS: Record<"en" | "ar", Words> = {
   en: {
     prayers: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"],

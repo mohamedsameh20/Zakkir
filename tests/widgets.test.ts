@@ -141,3 +141,14 @@ test("the date setting is one of four", () => {
   assert.equal(widgetSnapshot({ widgetDate: "hijri" }, schedule, azkar, noon)!.date, "hijri");
   assert.equal(widgetSnapshot({ widgetDate: "x" }, schedule, azkar, noon)!.date, "both");
 });
+
+test("the Tasbih widget counts short adhkar from the app's own set", () => {
+  const { target, items, of } = widgetSnapshot({}, schedule, azkar, noon)!.tasbih;
+  assert.equal(target, 33);
+  assert.equal(of, "of 33");
+  assert.deepEqual(items.map((x) => x.text), [
+    "سبحان الله", "الحمد لله رب العالمين", "الله أكبر", "لا إله إلا الله", "أستغفر الله", "لا حول ولا قوة إلا بالله", "سبحان الله وبحمده",
+  ]);
+  const hundred = widgetSnapshot({ widgetTasbih: 100, language: "ar" }, schedule, azkar, noon)!.tasbih;
+  assert.deepEqual([hundred.target, hundred.of], [100, "من 100"]);
+});

@@ -21,6 +21,13 @@
     else if (native.onBack) native.onBack();
   }
 
+  // Counted on the Tasbih widget. The page is asked once it has loaded its own counts.
+  function addCounts(counts, tries) {
+    var add = window.Z ? window.Z.go && window.Z.addCounts : native.onAddCounts;
+    if (add) add(counts);
+    else if (tries) setTimeout(function () { addCounts(counts, tries - 1); }, 50);
+  }
+
   var native = {
     // Device locale, delivered with the settings. Empty until then.
     locale: "",
@@ -32,6 +39,7 @@
     // Whether Android may ring at the exact minute. The page shows a button when it may not.
     exactAlarms: true,
     onExactAlarms: null,
+    onAddCounts: null, // Classic only; the looks have Z.addCounts
 
     loadSettings: function () {
       return new Promise(function (resolve) {
@@ -76,6 +84,8 @@
         if (native.onExactAlarms) native.onExactAlarms();
       } else if (message.type === "widget-previews") {
         if (native.onWidgetPreviews) native.onWidgetPreviews(message);
+      } else if (message.type === "add-counts") {
+        addCounts(message.counts, 600);
       } else if (message.type === "open") {
         openScreen(message.screen, 100);
       }

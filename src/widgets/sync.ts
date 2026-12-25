@@ -1,13 +1,14 @@
 // Device side of the home screen widgets: hands them a fresh snapshot.
 
 import { requireOptionalNativeModule } from "expo";
-import { type AzkarData, widgetSnapshot } from "./snapshot.ts";
+import { type AzkarData, TASBIH, widgetSnapshot } from "./snapshot.ts";
 
-type Widget = "next" | "day" | "clock" | "azkar";
+type Widget = "next" | "day" | "clock" | "azkar" | "tasbih";
 // Missing in Expo Go and on iOS, where all of this does nothing.
 const native = requireOptionalNativeModule<{
   update(snapshot: string): Promise<void>;
   preview(snapshot: string): Promise<Record<Widget, string>>;
+  takeTasbih(): Record<string, number>;
   canPin(): boolean;
   pin(widget: Widget): Promise<void>;
 }>("ZakkirWidgets");
@@ -43,6 +44,12 @@ export async function previewWidgets({ settings, schedule }: Stored, azkar: Azka
   } catch (_) {
     return null;
   }
+}
+
+/** What was counted on the Tasbih widget since the last call, keyed "<category>|<index>" like azkarCounts. Null when nothing was. */
+export function takeTasbih(): Record<string, number> | null {
+  const taps = Object.entries(native?.takeTasbih() ?? {});
+  return taps.length ? Object.fromEntries(taps.map(([i, n]) => [`${TASBIH}|${i}`, n])) : null;
 }
 
 /** Whether the launcher lets the app offer a widget. */

@@ -24,6 +24,11 @@ class ZakkirWidgetsModule : Module() {
       Widgets.preview(context, snapshot)
     }.runOnQueue(Queues.MAIN)
 
+    // What was counted on the Tasbih widget since the last call.
+    Function("takeTasbih") {
+      Tasbih.take(context)
+    }
+
     Function("exactAlarms") {
       ExactAlarms.allowed(context)
     }

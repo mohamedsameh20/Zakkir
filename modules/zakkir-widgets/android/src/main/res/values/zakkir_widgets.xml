@@ -9,6 +9,8 @@
   <string name="zakkir_widget_clock_about">A clock with the next prayer, all five times and the date</string>
   <string name="zakkir_widget_azkar">Azkar</string>
   <string name="zakkir_widget_azkar_about">The azkar for this hour, and how far you are</string>
+  <string name="zakkir_widget_tasbih">Tasbih</string>
+  <string name="zakkir_widget_tasbih_about">Tap to count, without opening the app</string>
 
   <string name="zakkir_widget_app">Zakkir</string>
   <string name="zakkir_widget_empty">Open the app once to set up</string>

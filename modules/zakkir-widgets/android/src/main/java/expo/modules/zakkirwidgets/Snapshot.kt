@@ -62,6 +62,17 @@ internal class Moment(val times: LongArray, val index: Int, val at: Long, privat
 
 internal class AzkarSet(val title: String, val line: String, val action: String, val progress: Float, val until: Long)
 
+internal class TasbihWords(o: JSONObject) {
+  /** `index` is the dhikr's place in the app's Tasbih set. */
+  class Item(val index: Int, val text: String)
+
+  val target = o.getInt("target")
+  val items = o.getJSONArray("items").map { i -> getJSONObject(i).run { Item(getInt("i"), getString("text")) } }
+  val of: String = o.getString("of")
+  val done: String = o.getString("done")
+  val next: String = o.getString("next")
+}
+
 internal class Words(o: JSONObject) {
   val prayers = o.getJSONArray("prayers").map { getString(it) }
   val hijri = o.getJSONArray("hijri").map { getString(it) }
@@ -79,6 +90,8 @@ internal class Snapshot(json: String) {
   val hijriAdjust = o.getInt("hijriAdjust")
   val words = Words(o.getJSONObject("words"))
   val date: String = o.getString("date")
+  /** Null in a snapshot from before there was a Tasbih widget. */
+  val tasbih = o.optJSONObject("tasbih")?.let { TasbihWords(it) }
   val theme = o.getJSONObject("theme").run { Theme(getString("scene"), getJSONArray("colors").map { Colors(getJSONObject(it)) }) }
   private val days = o.getJSONArray("days").map { i -> getJSONObject(i).run { Day(getJSONArray("times").map { getLong(it) }.toLongArray(), getLong("sunrise")) } }
   private val sets = o.getJSONArray("sets").map { i -> getJSONArray(i).let { it.getLong(0) to it.getString(1) } }
