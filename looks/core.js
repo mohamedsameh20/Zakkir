@@ -138,6 +138,8 @@
   const saveP = () => write({ azkarProgress: progress(), ...(native && toClassic()) });
   // Rough reading pace: Ayat al-Kursi in about 20 seconds, and quicker once a dhikr is being repeated.
   const secs = (x, n) => (n <= 0 ? 0 : n < x.n ? (n * x.letters) / 14 : x.letters / 10 + ((n - 1) * x.letters) / 14);
+  /** Minutes shown for what is left of a set. Adhkar said a hundred times are left out: they are for the whole day, not one sitting. */
+  const minutesOf = (its, countOf) => Math.max(1, Math.round(its.reduce((a, x) => a + (x.n >= 100 ? 0 : secs(x, x.n - countOf(x))), 0) / 60));
   const sessions = {}, homeOf = (x) => CATS.find((c) => c.id === x.cat);
   const doneInClassic = (x) => !P.redo[x.cat] && (raw.azkarDone?.[P.day] || []).includes(homeOf(x).ar);
   const cnt = (x) => P.c[x.id] || 0, countOf = (x) => (doneInClassic(x) ? x.n : cnt(x)), full = (x) => countOf(x) >= x.n;
@@ -172,13 +174,13 @@
       write({ ...patch, azkarProgress: progress(), ...(native && toClassic()) });
     }
     const o = {
-      id, parts, get part() { return Math.max(0, parts.findLastIndex((p) => p.from <= o.idx)); }, partDone: (i) => parts[i].items.every(full), partMinutes: (i) => Math.max(1, Math.round(parts[i].items.reduce((a, x) => a + secs(x, x.n - countOf(x)), 0) / 60)),
+      id, parts, get part() { return Math.max(0, parts.findLastIndex((p) => p.from <= o.idx)); }, partDone: (i) => parts[i].items.every(full), partMinutes: (i) => minutesOf(parts[i].items, countOf),
       get cat() { return OWN[id] ? { id, en: t(OWN[id][0]), title: t(OWN[id][0]), ar: "", short: "" } : cat(id); }, items: its, countOf,
       get idx() { return clamp(P.i[id] || 0, 0, Math.max(0, its.length - 1)); }, set idx(v) { P.i[id] = clamp(v, 0, its.length - 1); saveP(); },
       get item() { return its[o.idx]; }, get count() { return o.countOf(o.item); }, get left() { return o.item.n - o.count; }, get pct() { return o.count / o.item.n; },
       get doneItems() { return its.filter(full).length; }, get done() { return o.doneItems === its.length; },
       get taps() { return its.reduce((a, x) => a + x.n, 0); }, get tapped() { return its.reduce((a, x) => a + o.countOf(x), 0); },
-      get minutes() { return Math.max(1, Math.round(its.reduce((a, x) => a + secs(x, x.n - o.countOf(x)), 0) / 60)); },
+      get minutes() { return minutesOf(its, o.countOf); },
       tap() { const x = o.item; if (o.done || full(x)) return "full"; P.c[x.id] = cnt(x) + 1; record(); return !full(x) ? "tap" : o.done ? "set" : "item"; },
       undo() { const x = o.item; if (cnt(x)) { P.c[x.id]--; saveP(); } },
       /** To the next dhikr still open, going back for any that were skipped. */
@@ -272,6 +274,7 @@
     const co = C.DATA[raw.country] ? raw.country : "", cities = co ? Object.keys(C.DATA[co][1]) : [], off = !raw.notificationsEnabled, h3 = (l) => `<h3>${t(l)}</h3>`;
     const sounds = Object.entries(SOUNDS).filter(([k]) => k === "silent" || !globalThis.__ZAKKIR_SOUNDS__ || k in globalThis.__ZAKKIR_SOUNDS__).map(([k, l]) => [k, ar() ? AR.sounds[k] : l]);
     return `<section class="zg">${h3("Look")}<div class="zlooks">${LOOKS.map(([k, l]) => `<button type="button" data-look="${k}" aria-pressed="${raw.look === k}"><i></i>${t(l)}</button>`).join("")}</div></section>
+    ${native ? `<section class="zg">${h3("Widgets")}${row("widgets", "Home screen widgets", `<button type="button" class="zbtn" id="s-widgets" data-act="widgets">${t("Open")}</button>`, "Their theme and date, and adding them")}</section>` : ""}
     <section class="zg">${h3("Place and times")}
       ${gpsMode ? row("city", esc(place().name), `<button type="button" class="zbtn" data-act="city">${t("Choose a city")}</button>`, raw.locationSource === "map" ? "Picked on the map" : "From your location")
         : row("country", "Country", sel("country", [...(co ? [] : [["", raw.country]]), ...Object.keys(C.DATA).map((c) => [c, lt(c)])])) + row("city", "City", sel("city", [...(cities.includes(raw.city) ? [] : [[raw.city, raw.city]]), ...cities.map((c) => [c, lt(c)])]))}
@@ -284,7 +287,7 @@
       ${row("sunnah", "Mark Sunnah fasts", sw("sunnah"), "Mondays, Thursdays, white days")}</section>
     <section class="zg">${h3("Alerts")}
       ${row("alerts", "Prayer alerts", sw("alerts"))}
-      ${off ? "" : `${row("alertOn", "At prayer time", sw("alertOn"))}
+      ${off ? "" : `${native && !native.exactAlarms ? row("exact", "Exact timing", `<button type="button" class="zbtn" id="s-exact" data-exact>${t("Turn on")}</button>`, "Without it, alerts can come late") : ""}${row("alertOn", "At prayer time", sw("alertOn"))}
       ${row("beforeOn", "Before prayer", (S.beforeOn ? step("before", 5, 60, 5, t(" min"), mixed("reminderMinutesByPrayer", "reminderMinutes")) : "") + sw("beforeOn"))}
       ${row("iqamaOn", "Iqama", (S.iqamaOn ? step("iqama", 5, 60, 5, t(" min"), mixed("iqamaMinutesByPrayer", "iqamaMinutes")) : "") + sw("iqamaOn"))}
       <div class="zr zpr"><span class="zc"><span class="zseg" role="group">${T.PRAYERS.map((p) => `<button type="button" data-pr="${p}" aria-pressed="${allOn().includes(p)}">${name(p)}</button>`).join("")}</span></span></div>
@@ -323,7 +326,7 @@
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if (d.font) { set("font", d.font); draw(); el.querySelector(`[data-font="${d.font}"]`).focus({ preventScroll: true }); return; }
       if (d.look) { if (d.look !== raw.look) setLook(d.look); return; }
-      if (d.act === "play") return play(); if (d.act === "side") return openSidebar(); if (d.act === "full") return api?.tabs?.create ? api.tabs.create({ url: url("looks/newtab.html") }) : open("newtab.html"); if (d.act === "gps") return gps();
+      if (d.act === "play") return play(); if (d.act === "side") return openSidebar(); if (d.act === "full") return api?.tabs?.create ? api.tabs.create({ url: url("looks/newtab.html") }) : open("newtab.html"); if (d.act === "gps") return gps(); if (d.act === "widgets") return native.openWidgets();
       if (d.act === "map") { const p = raw.lat != null ? `?lat=${raw.lat}&lng=${raw.lng}` : ""; api?.tabs?.create ? api.tabs.create({ url: url("map.html" + p) }) : open("../map.html" + p); return; }
       if (d.act === "city") setMany(native ? at("Egypt", "Cairo") : { useCoords: false, locationName: "", locationSource: "city", locationTab: "city" });
       else if (d.seg) { set(d.seg, JSON.parse(d.v)); if (d.seg === "language" || d.seg === "arabicDigits") return location.reload ? native.setLook(raw.look) : 0; } else if (d.step) set(d.step, clamp(S[d.step] + +d.d, +d.a, +d.b)); else if (d.pr) { const a = allOn(); set("prayers", T.PRAYERS.filter((p) => (p === d.pr ? !a.includes(p) : a.includes(p)))); } else return;
@@ -358,7 +361,7 @@
     for (const c of CATS) DATA[c.id] = (az[c.ar] || []).flat().filter((x) => x?.content && !["stop", "-", "—"].includes(String(x.content).trim().toLowerCase())).map((x, i) => clean(x, c.id, i));
     if (q.has("theme")) raw.inkTheme = q.get("theme"); // previews
     rollDay(); document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.textContent)));
-    if (native) { native.onBack = () => (globalThis.Z.go("home"), true); syncAlerts(); digits(); }
+    if (native) { native.onBack = () => (globalThis.Z.go("home"), true); native.onExactAlarms = () => emit("form"); syncAlerts(); digits(); }
     else if (!T.place(raw, C)) note = `We don’t know where ${raw.city} is. Choose the nearest city.`;
     api?.storage?.onChanged?.addListener((ch, area) => {
       if (area !== "local") return; let hit = false, prog = false; const mine = ch.azkarProgress?.newValue?.by === ME;
