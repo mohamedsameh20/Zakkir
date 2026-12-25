@@ -182,6 +182,7 @@
       get taps() { return its.reduce((a, x) => a + x.n, 0); }, get tapped() { return its.reduce((a, x) => a + o.countOf(x), 0); },
       get minutes() { return minutesOf(its, o.countOf); },
       tap() { const x = o.item; if (o.done || full(x)) return "full"; P.c[x.id] = cnt(x) + 1; record(); return !full(x) ? "tap" : o.done ? "set" : "item"; },
+      add(i, n) { const x = its[i]; if (x && n > 0) { P.c[x.id] = Math.min(x.n, cnt(x) + n); record(); } },
       undo() { const x = o.item; if (cnt(x)) { P.c[x.id]--; saveP(); } },
       /** To the next dhikr still open, going back for any that were skipped. */
       advance() { for (let k = 1; k <= its.length; k++) { const j = (o.idx + k) % its.length; if (!full(its[j])) { o.idx = j; return true; } } return false; },
@@ -190,6 +191,12 @@
       restart() { homes.forEach((k) => (P.redo[k] = 1)); its.forEach((x) => delete P.c[x.id]); P.i[id] = 0; saveP(); },
     };
     return o;
+  }
+  /** Taps from Android's Tasbih widget, keyed "<category>|<index>" as in Classic. */
+  function addCounts(counts) {
+    if (P.day !== localKey()) rollDay();
+    for (const k in counts) { const [ar, i] = k.split("|"), c = CATS.find((x) => x.ar === ar); if (c) session(c.id).add(+i, counts[k]); }
+    emit("progress");
   }
   /** One counter for every page. draw(kind) with kind: tap, item (just filled), move (now on another dhikr), done. */
   function counter({ session: get, draw, hold = 380 }) {
@@ -374,5 +381,5 @@
     fn(); if (note) globalThis.Z.go?.("settings");
   }
 
-  globalThis.Z = { t, name, adhkar, ar, shown, tint, swipe, native: !!native, S, set, setMany, write, on, emit, start, PRAYERS: T.PRAYERS, CATS, DATA, place, today, addDays, keyOf, now, times, sunAt, status, fmt, dur, hijri, dfmt, fast, fastText, monthDays, cat, session, counter, autoCat, week, isSaved, toggleSaved, tock, buzz: () => native?.haptic("light"), text: write_, plainText: show, history, esc, fit, rng, play, icon, settings, keys, clamp, lerp, mod, q, url, openSidebar, inPopup, hasSidebar: !!api?.sidebarAction?.open, $: (s, r = document) => r.querySelector(s), $$: (s, r = document) => [...r.querySelectorAll(s)], reduced: matchMedia("(prefers-reduced-motion:reduce)").matches };
+  globalThis.Z = { t, name, adhkar, ar, shown, tint, swipe, native: !!native, S, set, setMany, write, on, emit, start, PRAYERS: T.PRAYERS, CATS, DATA, place, today, addDays, keyOf, now, times, sunAt, status, fmt, dur, hijri, dfmt, fast, fastText, monthDays, cat, session, addCounts, counter, autoCat, week, isSaved, toggleSaved, tock, buzz: () => native?.haptic("light"), text: write_, plainText: show, history, esc, fit, rng, play, icon, settings, keys, clamp, lerp, mod, q, url, openSidebar, inPopup, hasSidebar: !!api?.sidebarAction?.open, $: (s, r = document) => r.querySelector(s), $$: (s, r = document) => [...r.querySelectorAll(s)], reduced: matchMedia("(prefers-reduced-motion:reduce)").matches };
 })();
