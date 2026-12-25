@@ -57,6 +57,13 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Verify the widgets are linked
+        # Without the native module the app still builds and runs, only with no
+        # widgets, so nothing else would notice.
+        run: |
+          npx expo-modules-autolinking resolve --platform android --json > "$RUNNER_TEMP/linked.json"
+          grep -q ZakkirWidgetsModule "$RUNNER_TEMP/linked.json"
+
       - name: Prebuild Android project
         run: npx expo prebuild --platform android --no-install
 

@@ -35,6 +35,16 @@ addEventListener("load", async () => {
       r.afterBack = w.sent.filter((m) => m.type === "view-change").at(-1)?.view;
       const s = w.sent.filter((m) => m.type === "schedule-notifications").at(-1); r.days = Object.keys(s.settings.upcomingTimings).length; r.fajr = s.times.Fajr;
       for (const v of ["month", "settings"]) { w.Z.go(v); await wait(20); }
+      w.ZakkirNative.receive({ type: "open", screen: "azkar" }); await wait(20); // a tapped widget, with settings open
+      const view = () => w.sent.filter((m) => m.type === "view-change").at(-1)?.view;
+      r.fromWidget = view();
+      w.Z.go("settings"); await wait(20); const hidden = !d.querySelector("[data-exact]"); // exact alarms, off and then on again
+      w.ZakkirNative.receive({ type: "exact-alarms", allowed: false }); d.querySelector("[data-exact]").click();
+      r.exact = hidden && w.sent.at(-1).type === "ask-exact-alarms"; w.ZakkirNative.receive({ type: "exact-alarms", allowed: true }); r.exact &&= !d.querySelector("[data-exact]");
+      d.querySelector("[data-act=widgets]").click(); await wait(60); // the widget settings
+      r.widgets = view(); r.asked = w.sent.some((m) => m.type === "widget-previews"); d.querySelector('.zw [data-date="hijri"]').click(); await wait(20);
+      r.widgetDate = w.saved.widgetDate; w.ZakkirNative.receive({ type: "back" }); await wait(20); r.widgetsShut = !d.querySelector(".zw") && view() !== "home";
+      w.ZakkirNative.receive({ type: "back" }); await wait(20); r.home = view();
       r.haptic = w.sent.some((m) => m.type === "haptic"); r.tint = w.sent.some((m) => m.type === "theme-color"); r.dir = d.documentElement.dir;
     } catch (e) { w.errors.push("harness: " + e.message); }
     r.errors = w.errors;
@@ -58,6 +68,9 @@ test("every look boots, counts, saves, schedules two months of alerts and handle
     assert.deepEqual(r.errors, [], look);
     assert.equal(r.counted, 1, `${look}: one tap is one count, saved where Classic reads it`);
     assert.notEqual(r.view, "home", look); assert.equal(r.afterBack, "home", look);
+    assert.equal(r.fromWidget, r.view, `${look}: the azkar widget opens the reading screen`);
+    assert.ok(r.exact, `${look}: the exact timing button shows only while it is needed`);
+    assert.deepEqual([r.widgets, r.asked, r.widgetDate, r.widgetsShut, r.home], ["widgets", true, "hijri", true, "home"], `${look}: widget settings open, save and go back one step`);
     assert.equal(r.days, 61, look); assert.match(r.fajr, /^\d\d:\d\d$/, look);
     assert.ok(r.haptic && r.tint, look);
   }

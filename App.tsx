@@ -3,13 +3,17 @@ import { AndroidHaptics, performAndroidHapticsAsync } from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AppState, BackHandler, I18nManager, LogBox, Platform, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, View } from "react-native";
+import { AppState, BackHandler, I18nManager, Linking, LogBox, Platform, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, View } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { lookHtml, sharedData } from "./looks.generated";
 import { rendererHtml } from "./renderer.generated";
 import { deliverScript, parseWebMessage } from "./src/bridge.ts";
+import { askExactAlarms, exactAlarmsAllowed } from "./src/notifications/exact.ts";
 import { ensureChannels, scheduleNotifications } from "./src/notifications/schedule.ts";
 import { serialize } from "./src/notifications/serialize.ts";
+import { WIDGET_THEMES } from "./src/widgets/colors.ts";
+import { canPinWidgets, pinWidget, previewWidgets, syncWidgets } from "./src/widgets/sync.ts";
+import azkar from "./web/azkar.json";
 
 // Hide the known Expo Go-only warning ("push notifications removed in SDK 53")
 // so LogBox banners don't cover the UI in screenshots. Real dev/prod builds
@@ -45,6 +49,15 @@ const saveSettings = serialize(async (patch: Record<string, unknown>) => {
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...current, ...patch }));
 });
 
+const readStored = async () => {
+  const [settings, schedule] = await Promise.all([AsyncStorage.getItem(SETTINGS_KEY), AsyncStorage.getItem(SCHEDULE_KEY)]);
+  return { settings: JSON.parse(settings || "{}"), schedule: JSON.parse(schedule || "{}").settings || {} };
+};
+const updateWidgets = (now = false) => syncWidgets(readStored, azkar, now);
+
+/** Widgets open the app with zakkir://azkar, and their settings button with zakkir://widgets. */
+const screenOf = (url: string | null) => (/^zakkir:\/\/(azkar|widgets)\b/.exec(url || "")?.[1] as "azkar" | "widgets" | undefined);
+
 function getDeviceLanguage(): string {
   try {
     const c = I18nManager.getConstants() as Record<string, unknown>;
@@ -78,6 +91,9 @@ export default function App() {
   const [themeBg, setThemeBg] = useState<string>("#f4f4f6");
   const [isDarkTheme, setIsDarkTheme] = useState<boolean>(false);
   const [currentView, setCurrentView] = useState("home");
+  // A tapped widget waits here until the page has started.
+  const pageReady = useRef(false);
+  const openNext = useRef<"azkar" | "widgets" | undefined>(undefined);
   const lastSchedule = useRef<{ times: Record<string, unknown>; settings: Record<string, unknown> } | null>(null);
 
   useEffect(() => {
@@ -95,12 +111,27 @@ export default function App() {
       }
     });
     const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "background") updateWidgets(true);
       if (nextState !== "active") return;
+      // The user may be back from turning exact alarms on; rescheduling below then uses them.
+      webView.current?.injectJavaScript(deliverScript({ type: "exact-alarms", allowed: exactAlarmsAllowed() }));
       restored.then(() => {
         const saved = lastSchedule.current;
         if (saved) scheduleNotifications(saved.times, saved.settings);
       });
     });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    const open = (url: string | null) => {
+      const screen = screenOf(url);
+      if (!screen) return;
+      if (pageReady.current) webView.current?.injectJavaScript(deliverScript({ type: "open", screen }));
+      else openNext.current = screen;
+    };
+    Linking.getInitialURL().then(open).catch(() => {});
+    const subscription = Linking.addEventListener("url", ({ url }) => open(url));
     return () => subscription.remove();
   }, []);
 
@@ -126,17 +157,36 @@ export default function App() {
             try { value = JSON.parse(raw); }
             catch { await AsyncStorage.removeItem(SETTINGS_KEY); }
           }
-          webView.current?.injectJavaScript(deliverScript({ type: "settings", value, locale: getDeviceLanguage() }));
+          webView.current?.injectJavaScript(deliverScript({ type: "settings", value, locale: getDeviceLanguage(), exactAlarms: exactAlarmsAllowed() }));
+          pageReady.current = true;
+          if (openNext.current) {
+            webView.current?.injectJavaScript(deliverScript({ type: "open", screen: openNext.current }));
+            openNext.current = undefined;
+          }
           break;
         }
         case "save-settings": {
           await saveSettings(message.patch);
+          updateWidgets();
           break;
         }
         case "set-look":
           await saveSettings({ look: message.look, lookInvite: false, view: "home" });
           setCurrentView("home");
+          pageReady.current = false;
           setPage({ look: message.look, version: Date.now() });
+          break;
+        case "widget-previews": {
+          await saveSettings({}); // wait for any choice still being saved
+          const images = await previewWidgets(await readStored(), azkar);
+          webView.current?.injectJavaScript(deliverScript({ type: "widget-previews", images, canPin: canPinWidgets(), themes: WIDGET_THEMES }));
+          break;
+        }
+        case "ask-exact-alarms":
+          await askExactAlarms();
+          break;
+        case "pin-widget":
+          await pinWidget(message.widget);
           break;
         case "theme-color":
           if (message.bg) setThemeBg(message.bg);
@@ -158,6 +208,7 @@ export default function App() {
           const { times, settings } = message;
           lastSchedule.current = { times, settings };
           await AsyncStorage.setItem(SCHEDULE_KEY, JSON.stringify({ times, settings }));
+          updateWidgets();
           await scheduleNotifications(times, settings);
           break;
         }

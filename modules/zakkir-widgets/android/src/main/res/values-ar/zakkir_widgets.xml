@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Only the widget picker and the first run. Everything else comes from src/widgets/words.ts. -->
+  <string name="zakkir_widget_next">الصلاة القادمة</string>
+  <string name="zakkir_widget_next_about">الصلاة القادمة والوقت المتبقي لها</string>
+  <string name="zakkir_widget_day">صلوات اليوم</string>
+  <string name="zakkir_widget_day_about">المواقيت الخمسة والوقت المتبقي والتاريخ</string>
+  <string name="zakkir_widget_azkar">الأذكار</string>
+  <string name="zakkir_widget_azkar_about">أذكار هذا الوقت وما قرأته منها</string>
+
+  <string name="zakkir_widget_app">ذكّر</string>
+  <string name="zakkir_widget_empty">افتح التطبيق مرة لإعداده</string>
+</resources>

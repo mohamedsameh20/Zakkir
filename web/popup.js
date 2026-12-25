@@ -2002,7 +2002,7 @@ function settingsBodyHTML(id) {
     return `
     <div class="notification-master settings-card"><div><strong>${t("notify.master")}</strong><span>${t("notify.master.sub")}</span></div><label class="switch"><input aria-label="${t("notify.master")}" type="checkbox" id="notificationsEnabled" ${state.notificationsEnabled ? "checked" : ""}/><span></span></label></div>
     <div class="notification-config ${notificationsOff ? "is-paused" : ""}" aria-disabled="${notificationsOff}">
-      <div class="notification-block settings-card"><div class="notification-block-head"><div><strong>${t("notify.reminders")}</strong></div></div>
+      ${ZakkirNative.exactAlarms ? "" : `<div class="settings-card"><div class="athan-line"><div class="athan-copy"><strong>${isArabic() ? "التوقيت الدقيق" : "Exact timing"}</strong><span>${isArabic() ? "بدونه قد تتأخر التنبيهات" : "Without it, alerts can come late"}</span></div><button type="button" class="loc-btn" data-exact>${isArabic() ? "فعّل" : "Turn on"}</button></div></div>`}<div class="notification-block settings-card"><div class="notification-block-head"><div><strong>${t("notify.reminders")}</strong></div></div>
         <div class="athan-line"><div class="athan-copy"><strong>${t("notify.before")}</strong><span>${t("notify.before.sub")}</span></div>${minuteFieldHTML('id="reminderMinutesAll"', prayerMinute(null, "", state.reminderMinutes), t("notify.beforeAll"), notificationsOff || !state.remindersEnabled)}<label class="switch"><input aria-label="${t("notify.aria.before")}" type="checkbox" id="remindersEnabled" ${state.remindersEnabled ? "checked" : ""} ${notificationsOff ? "disabled" : ""}/><span></span></label></div>
         <div class="athan-line"><div class="athan-copy"><strong>${t("notify.at")}</strong><span>${t("notify.at.sub")}</span></div><label class="switch"><input aria-label="${t("notify.aria.at")}" type="checkbox" id="prayerAlertEnabled" ${state.prayerAlertEnabled ? "checked" : ""} ${notificationsOff ? "disabled" : ""}/><span></span></label></div>
         <div class="athan-line"><div class="athan-copy"><strong>${t("notify.after")}</strong><span>${t("notify.after.sub")}</span></div>${minuteFieldHTML('id="iqamaMinutesAll"', prayerMinute(null, "", state.iqamaMinutes), t("notify.afterAll"), notificationsOff || !state.iqamaEnabled)}<label class="switch"><input aria-label="${t("notify.aria.after")}" type="checkbox" id="iqamaEnabled" ${state.iqamaEnabled ? "checked" : ""} ${notificationsOff ? "disabled" : ""}/><span></span></label></div>
@@ -2016,7 +2016,7 @@ function settingsBodyHTML(id) {
   }
   if (id === "reading") return `<div class="settings-card"><div class="preview">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div><div class="font-grid">${Object.keys(FONT_MAP).map((f) => `<button class="pill ${state.font === f ? "active" : ""}" data-font="${f}" aria-label="${f}"><span class="font-sample">أبجد</span><span>${f}</span></button>`).join("")}</div><div class="row"><label for="arSize">${t("reading.arSize")}</label><input type="range" min="0.7" max="2" step="0.05" value="${state.arSize}" id="arSize"/><span>${state.arSize.toFixed(2)}×</span></div><div class="row"><label>${t("reading.appScale")}</label><div class="zoom-row"><button class="zoom-btn" data-zoom="-0.1">−</button><span class="zoom-val">${Math.round(state.zoom * 100)}%</span><button class="zoom-btn" data-zoom="0.1">+</button></div></div><div class="row azkar-navigation-setting"><label>${t("reading.navMode")}</label><div class="seg" role="group" aria-label="${t("reading.navMode.aria")}"><button class="seg-btn ${azkarNavigationMode() === "buttons-and-swipe" ? "active" : ""}" data-azkar-navigation="buttons-and-swipe">${t("reading.both")}</button><button class="seg-btn ${azkarNavigationMode() === "swipe-only" ? "active" : ""}" data-azkar-navigation="swipe-only">${t("reading.swipe")}</button><button class="seg-btn ${azkarNavigationMode() === "buttons-only" ? "active" : ""}" data-azkar-navigation="buttons-only">${t("reading.buttons")}</button></div></div></div>`;
   if (id === "appearance") {
-    return `${lookCardHTML()}<div class="settings-card">
+    return `${lookCardHTML()}${widgetCardHTML()}<div class="settings-card">
       <div class="theme-grid theme-grid-featured">${themeCardsHTML(THEMES, true)}</div>
       ${state.theme === "neobrutal" ? `<div class="neobrutal-tone">${neobrutalToneHTML()}</div>` : ""}
     </div>
@@ -2041,6 +2041,9 @@ function settingsBodyHTML(id) {
 const LOOKS = [["ink", "Ink", "الحبر"], ["daylight", "Daylight", "ضوء النهار"], ["flood", "Flood", "الفيض"], ["line", "Line", "الخط"], ["grove", "Grove", "البستان"], ["classic", "Classic", "الكلاسيكي"]];
 function lookCardHTML() {
   return `<div class="settings-card"><div class="settings-card-title">${isArabic() ? "المظهر العام" : "Look"}</div><div class="look-grid">${LOOKS.map(([id, en, ar]) => `<button type="button" class="look-card" data-look="${id}" aria-pressed="${id === "classic"}"><i></i><span>${isArabic() ? ar : en}</span></button>`).join("")}</div><p class="look-note">${isArabic() ? "تقدمك وإعداداتك تبقى كما هي، ويمكنك العودة إلى الكلاسيكي في أي وقت." : "Your settings and progress stay the same. Come back to Classic any time from Settings, under Look."}</p></div>`;
+}
+function widgetCardHTML() {
+  return `<div class="settings-card"><div class="row"><label for="openWidgets">${isArabic() ? "أدوات الشاشة الرئيسية" : "Home screen widgets"}</label><button type="button" class="loc-btn" id="openWidgets">${isArabic() ? "افتح" : "Open"}</button></div></div>`;
 }
 function inviteHTML() {
   if (!state.lookInvite || state.look) return "";
@@ -2325,6 +2328,7 @@ function render() {
   ZakkirNative.viewChanged(state.view);
 }
 
+ZakkirNative.onExactAlarms = () => { if (state.view === "settings") render(); };
 ZakkirNative.onBack = () => {
   if (state.view === "home") return false;
   update({ view: "home" });
@@ -2753,6 +2757,7 @@ function neobrutalToneHTML() {
 }
 
 function wireSettings() {
+  $("#openWidgets")?.addEventListener("click", () => ZakkirNative.openWidgets());
   document.querySelectorAll(".look-card").forEach((b) => b.addEventListener("click", () => { if (b.dataset.look !== "classic") { storage.set({ azkarCounts: state.azkarCounts || {}, azkarCount: state.azkarCount }); ZakkirNative.setLook(b.dataset.look); } }));
   wireDropdowns({
     method: async (v) => {

@@ -11,11 +11,27 @@
 
   var pendingSettings = null;
 
+  // A widget was tapped. Z.go exists once a look has started, which can be a
+  // moment after its settings arrive. Classic has no Z: its home screen already
+  // shows the azkar of the hour, so going back there is enough.
+  function openScreen(screen, tries) {
+    if (screen === "widgets") native.openWidgets(); // web/widgets.js, the same for every look
+    else if (window.Z && window.Z.go) window.Z.go(screen);
+    else if (window.Z) { if (tries) setTimeout(function () { openScreen(screen, tries - 1); }, 50); }
+    else if (native.onBack) native.onBack();
+  }
+
   var native = {
     // Device locale, delivered with the settings. Empty until then.
     locale: "",
     // Set by the page: returns true when it handled the back press itself.
     onBack: null,
+    // The screen and status bar the page last reported.
+    view: "home",
+    dark: false,
+    // Whether Android may ring at the exact minute. The page shows a button when it may not.
+    exactAlarms: true,
+    onExactAlarms: null,
 
     loadSettings: function () {
       return new Promise(function (resolve) {
@@ -38,22 +54,39 @@
       post({ type: "schedule-notifications", times: times || {}, settings: settings || {} });
     },
     haptic: function (kind) { post({ type: "haptic", kind: kind || "light" }); },
-    themeColor: function (bg, isDark) { post({ type: "theme-color", bg: bg, isDark: isDark }); },
+    themeColor: function (bg, isDark) { native.dark = !!isDark; post({ type: "theme-color", bg: bg, isDark: isDark }); },
     // Opens another look (or this one again, after a language change).
     setLook: function (look) { post({ type: "set-look", look: look }); },
-    viewChanged: function (view) { post({ type: "view-change", view: view }); },
+    viewChanged: function (view) { native.view = view; post({ type: "view-change", view: view }); },
+    // Answered with a widget-previews message, see web/widgets.js.
+    widgetPreviews: function () { post({ type: "widget-previews" }); },
+    pinWidget: function (widget) { post({ type: "pin-widget", widget: widget }); },
 
     receive: function (message) {
       if (!message) return;
       if (message.type === "settings") {
+        native.exactAlarms = message.exactAlarms !== false;
         if (message.locale) native.locale = String(message.locale);
         if (pendingSettings) pendingSettings(message.value);
       } else if (message.type === "back") {
         if (native.onBack) native.onBack();
+      } else if (message.type === "exact-alarms") {
+        if (native.exactAlarms === message.allowed) return;
+        native.exactAlarms = message.allowed;
+        if (native.onExactAlarms) native.onExactAlarms();
+      } else if (message.type === "widget-previews") {
+        if (native.onWidgetPreviews) native.onWidgetPreviews(message);
+      } else if (message.type === "open") {
+        openScreen(message.screen, 100);
       }
     },
   };
   window.ZakkirNative = native;
+
+  // The same button in every look and in Classic.
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("[data-exact]")) post({ type: "ask-exact-alarms" });
+  });
 
   // Pick the boot text direction before the app renders. The device locale
   // only arrives with the settings, so this uses the WebView's language.

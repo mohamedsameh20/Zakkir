@@ -77,10 +77,32 @@ setTimeout(async () => {
     checks.backHandled = ZakkirNative.onBack();
     await wait(50);
     checks.backToHome = Boolean(document.querySelector(".home-view"));
+
+    click(".mobile-bottom-nav [data-go='settings']");
+    await wait(50);
+    ZakkirNative.receive({ type: "open", screen: "azkar" }); // a tapped widget
+    await wait(50);
+    checks.widgetOpensAzkar = Boolean(document.querySelector(".home-view .azkar-card"));
   } catch (e) {
     __smoke.errors.push("harness: " + e.message);
   }
   checks.viewChanges = __smoke.messages.filter((m) => m.type === "view-change").map((m) => m.view);
+  try {
+    click(".mobile-bottom-nav [data-go='settings']"); await wait(50);
+    click("[data-settings-section='notifications']"); await wait(50);
+    ZakkirNative.receive({ type: "exact-alarms", allowed: false }); await wait(50);
+    click("[data-exact]");
+    checks.exact = __smoke.messages.at(-1).type === "ask-exact-alarms";
+    ZakkirNative.receive({ type: "exact-alarms", allowed: true }); await wait(50);
+    checks.exact = checks.exact && !document.querySelector("[data-exact]");
+    click("[data-settings-section='appearance']"); await wait(50);
+    click("#openWidgets"); await wait(100);
+    const message = __smoke.messages.filter((m) => m.type === "view-change").at(-1);
+    checks.widgetSettings = message.view === "widgets" && Boolean(document.querySelector(".zw [data-theme-id='app']"));
+    checks.widgetSettingsBack = ZakkirNative.onBack() && !document.querySelector(".zw") && Boolean(document.querySelector(".settings-view"));
+  } catch (e) {
+    __smoke.errors.push("widgets: " + e.message);
+  }
   const out = document.createElement("pre");
   out.id = "smoke-result";
   out.textContent = JSON.stringify({ errors: __smoke.errors, checks });
@@ -138,7 +160,11 @@ test("renderer boots and every view renders without errors", (t) => {
   assert.equal(checks.backHandled, true, "back from schedule is handled in-app");
   assert.equal(checks.backToHome, true, "back returns home");
   // The native shell needs every view change to route the hardware back button.
-  assert.deepEqual(checks.viewChanges.slice(-3), ["settings", "schedule", "home"]);
+  assert.equal(checks.exact, true, "the exact timing button shows only while it is needed");
+  assert.equal(checks.widgetSettings, true, "Classic's settings open the widget settings");
+  assert.equal(checks.widgetSettingsBack, true, "and back returns to Classic's settings");
+  assert.equal(checks.widgetOpensAzkar, true, "the azkar widget opens the azkar, even from settings");
+  assert.deepEqual(checks.viewChanges.slice(-5), ["settings", "schedule", "home", "settings", "home"]);
 });
 
 // Drives the azkar session through the page's own functions (classic-script

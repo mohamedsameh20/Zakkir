@@ -2,8 +2,8 @@ node_modules/
 .expo/
 dist/
 .env
-android/
-ios/
+/android/
+/ios/
 *.jks
 *.keystore
 google-services.json

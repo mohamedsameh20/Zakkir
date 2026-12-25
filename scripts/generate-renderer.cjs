@@ -38,7 +38,8 @@ soundNames.forEach((name) => {
 // copies them into res/raw on prebuild.
 require("./sounds.cjs").syncAndroidSoundAssets();
 
-const bridge = fs.readFileSync(path.join(web, "bridge.js"), "utf8");
+// The widget settings travel with the bridge, so every page has them.
+const bridge = ["bridge.js", "widgets.js"].map((file) => fs.readFileSync(path.join(web, file), "utf8")).join("\n");
 
 // Data the page reads at boot. Inlined so the app works fully offline.
 const data = `

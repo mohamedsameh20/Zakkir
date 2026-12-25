@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The next prayer and azkar widgets. Sizes, colours and paddings are set in Renderer.kt.
+     fallbackLineSpacing is off so that Arabic lines are no taller than English ones. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent">
+
+  <ImageView
+    android:id="@+id/art"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY" />
+
+  <LinearLayout
+    android:id="@+id/top"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:fallbackLineSpacing="false"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:textAlignment="viewStart"
+      android:textStyle="bold" />
+
+    <Chronometer
+      android:id="@+id/countdown"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:fontFamily="sans-serif-medium"
+      android:fallbackLineSpacing="false"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:textAlignment="viewStart"
+      android:visibility="gone" />
+
+    <TextView
+      android:id="@+id/sub"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:fontFamily="sans-serif-medium"
+      android:fallbackLineSpacing="false"
+      android:includeFontPadding="false"
+      android:maxLines="4"
+      android:textAlignment="viewStart"
+      android:visibility="gone" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/foot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:ellipsize="end"
+    android:fallbackLineSpacing="false"
+    android:includeFontPadding="false"
+    android:maxLines="1"
+    android:textAlignment="viewStart"
+    android:textStyle="bold"
+    android:visibility="gone" />
+</FrameLayout>

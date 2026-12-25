@@ -87,7 +87,6 @@ export function planNotifications(
   days: DayTimes[],
   settings: Settings,
   now: Date = new Date(),
-  random: () => number = Math.random,
 ): PlannedNotification[] {
   const prayers = selectedPrayers(settings);
   const beforeMap = (settings?.reminderMinutesByPrayer || {}) as Record<string, unknown>;
@@ -113,12 +112,12 @@ export function planNotifications(
       const [h, m] = parsed;
       const athanMinutes = h * 60 + m;
       if (atAthan) {
-        const msg = pickMessage(prayer, false, random);
+        const msg = pickMessage(prayer, day.date);
         add(msg.title, msg.body, day.date, athanMinutes, prayer, "athan");
       }
       if (remindersEnabled) {
         const before = clampMinutes(beforeMap?.[prayer], beforeFallback);
-        const msg = pickMessage(prayer, true, random);
+        const msg = pickMessage(prayer, day.date, true);
         const suffix = settings?.language === "ar"
           ? ` (متبقي ${before} ${arabicPlural(before, "دقيقة", "دقيقتين", "دقائق")})`
           : ` (in ${before} min)`;
@@ -129,7 +128,7 @@ export function planNotifications(
         const localized = PRAYER_NAMES_AR[prayer] || prayer;
         add(
           `إقامة صلاة ${localized}`,
-          `حان وقت الإقامة — بعد ${after} ${arabicPlural(after, "دقيقة", "دقيقتين", "دقائق")} من الأذان.`,
+          `حان وقت الإقامة، بعد ${after} ${arabicPlural(after, "دقيقة", "دقيقتين", "دقائق")} من الأذان.`,
           day.date, athanMinutes + after, prayer, "iqama",
         );
       }

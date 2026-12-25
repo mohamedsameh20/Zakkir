@@ -12,6 +12,9 @@ test("parses every message the page sends", () => {
   assert.deepEqual(parseWebMessage('{"type":"haptic","kind":"success"}'), { type: "haptic", kind: "success" });
   assert.deepEqual(parseWebMessage('{"type":"view-change","view":"settings"}'), { type: "view-change", view: "settings" });
   assert.deepEqual(parseWebMessage('{"type":"set-look","look":"grove"}'), { type: "set-look", look: "grove" });
+  assert.deepEqual(parseWebMessage('{"type":"widget-previews"}'), { type: "widget-previews" });
+  assert.deepEqual(parseWebMessage('{"type":"ask-exact-alarms"}'), { type: "ask-exact-alarms" });
+  assert.deepEqual(parseWebMessage('{"type":"pin-widget","widget":"day"}'), { type: "pin-widget", widget: "day" });
 });
 
 test("rejects malformed or unknown messages", () => {
@@ -21,6 +24,7 @@ test("rejects malformed or unknown messages", () => {
   assert.equal(parseWebMessage('{"type":"save-settings","patch":"x"}'), null);
   assert.equal(parseWebMessage('{"type":"view-change"}'), null);
   assert.equal(parseWebMessage('{"type":"set-look"}'), null);
+  assert.equal(parseWebMessage('{"type":"pin-widget","widget":"clock"}'), null);
 });
 
 test("unknown haptic kinds fall back to a light tick", () => {
@@ -30,6 +34,6 @@ test("unknown haptic kinds fall back to a light tick", () => {
 test("delivered scripts call ZakkirNative.receive with the message", () => {
   const calls: unknown[] = [];
   const window = { ZakkirNative: { receive: (m: unknown) => calls.push(m) } };
-  new Function("window", deliverScript({ type: "settings", value: { a: "</script>" }, locale: "ar" }))(window);
-  assert.deepEqual(calls, [{ type: "settings", value: { a: "</script>" }, locale: "ar" }]);
+  new Function("window", deliverScript({ type: "settings", value: { a: "</script>" }, locale: "ar", exactAlarms: true }))(window);
+  assert.deepEqual(calls, [{ type: "settings", value: { a: "</script>" }, locale: "ar", exactAlarms: true }]);
 });

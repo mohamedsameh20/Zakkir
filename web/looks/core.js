@@ -272,6 +272,7 @@
     const co = C.DATA[raw.country] ? raw.country : "", cities = co ? Object.keys(C.DATA[co][1]) : [], off = !raw.notificationsEnabled, h3 = (l) => `<h3>${t(l)}</h3>`;
     const sounds = Object.entries(SOUNDS).filter(([k]) => k === "silent" || !globalThis.__ZAKKIR_SOUNDS__ || k in globalThis.__ZAKKIR_SOUNDS__).map(([k, l]) => [k, ar() ? AR.sounds[k] : l]);
     return `<section class="zg">${h3("Look")}<div class="zlooks">${LOOKS.map(([k, l]) => `<button type="button" data-look="${k}" aria-pressed="${raw.look === k}"><i></i>${t(l)}</button>`).join("")}</div></section>
+    ${native ? `<section class="zg">${h3("Widgets")}${row("widgets", "Home screen widgets", `<button type="button" class="zbtn" id="s-widgets" data-act="widgets">${t("Open")}</button>`, "Their theme and date, and adding them")}</section>` : ""}
     <section class="zg">${h3("Place and times")}
       ${gpsMode ? row("city", esc(place().name), `<button type="button" class="zbtn" data-act="city">${t("Choose a city")}</button>`, raw.locationSource === "map" ? "Picked on the map" : "From your location")
         : row("country", "Country", sel("country", [...(co ? [] : [["", raw.country]]), ...Object.keys(C.DATA).map((c) => [c, lt(c)])])) + row("city", "City", sel("city", [...(cities.includes(raw.city) ? [] : [[raw.city, raw.city]]), ...cities.map((c) => [c, lt(c)])]))}
@@ -284,7 +285,7 @@
       ${row("sunnah", "Mark Sunnah fasts", sw("sunnah"), "Mondays, Thursdays, white days")}</section>
     <section class="zg">${h3("Alerts")}
       ${row("alerts", "Prayer alerts", sw("alerts"))}
-      ${off ? "" : `${row("alertOn", "At prayer time", sw("alertOn"))}
+      ${off ? "" : `${native && !native.exactAlarms ? row("exact", "Exact timing", `<button type="button" class="zbtn" id="s-exact" data-exact>${t("Turn on")}</button>`, "Without it, alerts can come late") : ""}${row("alertOn", "At prayer time", sw("alertOn"))}
       ${row("beforeOn", "Before prayer", (S.beforeOn ? step("before", 5, 60, 5, t(" min"), mixed("reminderMinutesByPrayer", "reminderMinutes")) : "") + sw("beforeOn"))}
       ${row("iqamaOn", "Iqama", (S.iqamaOn ? step("iqama", 5, 60, 5, t(" min"), mixed("iqamaMinutesByPrayer", "iqamaMinutes")) : "") + sw("iqamaOn"))}
       <div class="zr zpr"><span class="zc"><span class="zseg" role="group">${T.PRAYERS.map((p) => `<button type="button" data-pr="${p}" aria-pressed="${allOn().includes(p)}">${name(p)}</button>`).join("")}</span></span></div>
@@ -323,7 +324,7 @@
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if (d.font) { set("font", d.font); draw(); el.querySelector(`[data-font="${d.font}"]`).focus({ preventScroll: true }); return; }
       if (d.look) { if (d.look !== raw.look) setLook(d.look); return; }
-      if (d.act === "play") return play(); if (d.act === "side") return openSidebar(); if (d.act === "full") return api?.tabs?.create ? api.tabs.create({ url: url("looks/newtab.html") }) : open("newtab.html"); if (d.act === "gps") return gps();
+      if (d.act === "play") return play(); if (d.act === "side") return openSidebar(); if (d.act === "full") return api?.tabs?.create ? api.tabs.create({ url: url("looks/newtab.html") }) : open("newtab.html"); if (d.act === "gps") return gps(); if (d.act === "widgets") return native.openWidgets();
       if (d.act === "map") { const p = raw.lat != null ? `?lat=${raw.lat}&lng=${raw.lng}` : ""; api?.tabs?.create ? api.tabs.create({ url: url("map.html" + p) }) : open("../map.html" + p); return; }
       if (d.act === "city") setMany(native ? at("Egypt", "Cairo") : { useCoords: false, locationName: "", locationSource: "city", locationTab: "city" });
       else if (d.seg) { set(d.seg, JSON.parse(d.v)); if (d.seg === "language" || d.seg === "arabicDigits") return location.reload ? native.setLook(raw.look) : 0; } else if (d.step) set(d.step, clamp(S[d.step] + +d.d, +d.a, +d.b)); else if (d.pr) { const a = allOn(); set("prayers", T.PRAYERS.filter((p) => (p === d.pr ? !a.includes(p) : a.includes(p)))); } else return;
@@ -358,7 +359,7 @@
     for (const c of CATS) DATA[c.id] = (az[c.ar] || []).flat().filter((x) => x?.content && !["stop", "-", "—"].includes(String(x.content).trim().toLowerCase())).map((x, i) => clean(x, c.id, i));
     if (q.has("theme")) raw.inkTheme = q.get("theme"); // previews
     rollDay(); document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.textContent)));
-    if (native) { native.onBack = () => (globalThis.Z.go("home"), true); syncAlerts(); digits(); }
+    if (native) { native.onBack = () => (globalThis.Z.go("home"), true); native.onExactAlarms = () => emit("form"); syncAlerts(); digits(); }
     else if (!T.place(raw, C)) note = `We don’t know where ${raw.city} is. Choose the nearest city.`;
     api?.storage?.onChanged?.addListener((ch, area) => {
       if (area !== "local") return; let hit = false, prog = false; const mine = ch.azkarProgress?.newValue?.by === ME;

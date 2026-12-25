@@ -11,12 +11,19 @@ export type WebMessage =
   | { type: "theme-color"; bg?: string; isDark?: boolean }
   | { type: "haptic"; kind: "light" | "selection" | "success" }
   | { type: "view-change"; view: string }
-  | { type: "set-look"; look: string };
+  | { type: "set-look"; look: string }
+  | { type: "widget-previews" }
+  | { type: "ask-exact-alarms" }
+  | { type: "pin-widget"; widget: "next" | "day" | "azkar" };
 
 /** Messages the shell delivers to the page through ZakkirNative.receive(). */
 export type NativeMessage =
-  | { type: "settings"; value: Json; locale: string }
-  | { type: "back" };
+  | { type: "settings"; value: Json; locale: string; exactAlarms: boolean }
+  | { type: "exact-alarms"; allowed: boolean }
+  | { type: "back" }
+  | { type: "open"; screen: "azkar" | "widgets" }
+  /** The widgets as they look now, as PNG data. Null images where they can't be drawn, as in Expo Go. */
+  | { type: "widget-previews"; images: Record<string, string> | null; canPin: boolean; themes: Json[] };
 
 const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -55,6 +62,13 @@ export function parseWebMessage(raw: string): WebMessage | null {
       return typeof message.view === "string" ? { type: "view-change", view: message.view } : null;
     case "set-look":
       return typeof message.look === "string" ? { type: "set-look", look: message.look } : null;
+    case "widget-previews":
+      return { type: "widget-previews" };
+    case "ask-exact-alarms":
+      return { type: "ask-exact-alarms" };
+    case "pin-widget":
+      return message.widget === "next" || message.widget === "day" || message.widget === "azkar"
+        ? { type: "pin-widget", widget: message.widget } : null;
     default:
       return null;
   }

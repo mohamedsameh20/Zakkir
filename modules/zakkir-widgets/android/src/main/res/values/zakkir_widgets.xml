@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Only the widget picker and the first run. Everything else comes from src/widgets/words.ts. -->
+  <string name="zakkir_widget_next">Next prayer</string>
+  <string name="zakkir_widget_next_about">The next prayer, with a live countdown</string>
+  <string name="zakkir_widget_day">Today’s prayers</string>
+  <string name="zakkir_widget_day_about">All five times, the countdown and the date</string>
+  <string name="zakkir_widget_azkar">Azkar</string>
+  <string name="zakkir_widget_azkar_about">The azkar for this hour, and how far you are</string>
+
+  <string name="zakkir_widget_app">Zakkir</string>
+  <string name="zakkir_widget_empty">Open the app once to set up</string>
+</resources>
