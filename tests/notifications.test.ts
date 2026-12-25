@@ -132,7 +132,7 @@ test("notification texts have no em dashes, and every quote names its source", (
   const texts = PRAYERS.flatMap((p) => [false, true].flatMap((pre) => Array.from({ length: 120 }, (_, i) => pickMessage(p, from(i), pre))));
   for (const { title, body } of texts) {
     assert.doesNotMatch(title + body, /[—–]/);
-    assert.match(body, /^«[^»]+» \([^()]+\)$|^(قال|عن|كتب) .+: «/, body);
+    assert.match(body, /^«[^»]+» \([^()]+\)$|^(قال|عن|كتب) [^«]+: «[^»]+» \([^()]+\)$/, body);
   }
   const plan = planNotifications([{ date: from(0), times }], { reminderPrayers: PRAYERS, prayerAlertEnabled: true, remindersEnabled: true, iqamaEnabled: true }, at(from(0), 0, 0));
   assert.equal(plan.length, 15);
